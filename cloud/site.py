@@ -172,8 +172,12 @@ def build_site(repo: Path, out_dir: Path, key: bytes | None = None, catalog: dic
         {"id": i["id"], "t": i["title"], "s": i["source_name"], "d": i["published_at"][:10], "x": i["summary"][:200]}
         for i in items
     ]
+    # 更新时间的取法：用数据本身（最新一条的发布日期）而不是构建时刻。
+    # 原因是 publish job 靠 git diff 判断“有没有变化”，如果用 now() 每次重建都会产生 diff，
+    # 就会每轮都推一个只改了时间戳的空提交，等于“无变化也重复发布”。
+    as_of = max((i.get("published_at") or "" for i in items), default="")[:10] or "unknown"
     (out / "data" / "items.json").write_text(
-        json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "count": len(slim), "items": slim},
+        json.dumps({"generated_at": as_of, "count": len(slim), "items": slim},
                    ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (out / "search.json").write_text(json.dumps(slim, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
