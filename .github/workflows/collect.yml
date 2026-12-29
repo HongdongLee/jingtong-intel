@@ -43,12 +43,14 @@ env:
 jobs:
   collect:
     name: 采集并密封增量
-    # 只在自己的私库、main 分支、仓库所有者手动或定时触发时才跑。
+    # 只在本仓库、main 分支上跑。
+    # 注意：仓库已转为公开，原先的 github.event.repository.private 守卫在公开后会恒为 false，
+    # 会把采集、归档、发布全部跳过，所以这里改成按事件和分支判断：
+    # 定时触发直接生效；手动触发仅限仓库所有者（外部账号没有写权限，本来就无法 dispatch）。
     if: >-
       github.repository == 'HongdongLee/jingtong-intel'
-      && github.event.repository.private
       && github.ref == 'refs/heads/main'
-      && (github.event_name != 'workflow_dispatch' || github.actor == github.repository_owner)
+      && (github.event_name == 'schedule' || github.actor == github.repository_owner)
     runs-on: ubuntu-latest
     timeout-minutes: 19
     outputs:
