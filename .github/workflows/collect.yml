@@ -18,6 +18,10 @@ on:
         description: "只恢复归档并出预览，不抓取（排查用）"
         type: boolean
         default: false
+      simulate_at:
+        description: "验证用：把本轮时间前推成这个 UTC 时间，用来强制到期、检验同稿不重复"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -89,7 +93,9 @@ jobs:
         id: plan
         run: |
           set -euo pipefail
-          python cloud/run.py plan --repo sealed-input --work run
+          AT_ARGS=""
+          if [ -n "${{ inputs.simulate_at }}" ]; then AT_ARGS="--at ${{ inputs.simulate_at }}"; fi
+          python cloud/run.py plan --repo sealed-input --work run $AT_ARGS
           python - <<'PY'
           import json
           plan = json.load(open("run/plan.json"))
@@ -124,7 +130,9 @@ jobs:
         if: steps.plan.outputs.due == 'yes' && inputs.preview_only != true
         run: |
           set -euo pipefail
-          python cloud/run.py package --repo sealed-input --work run
+          AT_ARGS=""
+          if [ -n "${{ inputs.simulate_at }}" ]; then AT_ARGS="--at ${{ inputs.simulate_at }}"; fi
+          python cloud/run.py package --repo sealed-input --work run $AT_ARGS
           python - <<'PY'
           import json, os
           s = json.load(open("run/summary.json"))
@@ -179,12 +187,38 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: 检出归档分支
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 检出或初始化归档分支
         run: |
           set -euo pipefail
-          git clone --depth=1 --branch df-input \
-            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" sealed-input
-          echo "base=$(git -C sealed-input rev-parse HEAD)" >> "$GITHUB_ENV"
+          URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$URL" df-input >/dev/null 2>&1; then
+            git clone --depth=1 --branch df-input "$URL" sealed-input
+            echo "base=$(git -C sealed-input rev-parse HEAD)" >> "$GITHUB_ENV"
+            echo "fresh=no" >> "$GITHUB_ENV"
+            echo "复用已有 df-input@$(git -C sealed-input rev-parse HEAD)"
+          else
+            git init -q sealed-input
+            git -C sealed-input remote add origin "$URL"
+            git -C sealed-input checkout -q -b df-input
+            echo "base=" >> "$GITHUB_ENV"
+            echo "fresh=yes" >> "$GITHUB_ENV"
+            echo "首轮：新建 df-input 分支"
+          fi
 
       - name: 取回密封增量
         uses: actions/download-artifact@v4
@@ -196,7 +230,7 @@ jobs:
         run: |
           set -euo pipefail
           cd sealed-input
-          test "$(git rev-parse HEAD)" = "$base"
+          if [ "$fresh" = "no" ]; then test "$(git rev-parse HEAD)" = "$base"; fi
 
           # 不跟随符号链接
           if find . -type l | grep -q .; then
@@ -226,7 +260,7 @@ jobs:
           print("归档校验通过")
           PY
 
-          python ../cloud/run.py verify --repo . || exit 1
+          cd .. && python cloud/run.py verify --repo sealed-input || exit 1 && cd sealed-input
 
           git config user.name "jingtong-collector"
           git config user.email "collector@users.noreply.github.com"
@@ -238,6 +272,7 @@ jobs:
           git commit -m "chore(archive): 云端采集增量 ${{ github.run_id }}（新增 ${{ needs.collect.outputs.new_count }} 条）"
           # 只允许快进；有人同时写入就停下
           git push origin HEAD:df-input --quiet
+          echo "已推送 df-input@$(git rev-parse --short HEAD)"
 
   note:
     name: 汇报
