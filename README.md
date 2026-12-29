@@ -1,0 +1,106 @@
+# 境瞳雷达 · 云端采集
+
+把境瞳雷达的"采"和"看"分开：采集搬到 GitHub Actions，Mac 关机也照跑；看的部分留给读者站。
+
+这仓库只负责采集、去重、加密归档和出私有预览。它**不**发布任何公开站点，也**不**碰另一个仓库的部署密钥。
+
+## 它做什么
+
+每 4 小时（UTC `17 */4 * * *`，对应北京 08:17 / 12:17 / 16:17 / 20:17 / 00:17 / 04:17）：
+
+1. 恢复加密归档，算出这一轮哪些源到期（每个源按自己的 `interval_minutes`，不搞一刀切）。
+2. 只采到期源，复用原采集器 `collector/collect.py` 的解析器和 `collect(cfg, days, failures)`。
+3. 去重：稳定 ID = `sha256(原文链接 + 标题)[:16]`，配内容摘要判断同稿是否更新。
+4. 有增量才写加密批次，回写台账；没增量不产生提交。
+5. archive 这个独立 job 校验后快进推送 `df-input` 分支；同时出私有预览 artifact。
+
+## 它不做什么
+
+- 不访问 X、即刻、小红书、微信原文。云端没有 `.hold` 文件，这也是照拦不误——`JINGTONG_CLOUD=1` 时按域名硬拦，直连和重定向都拦。
+- 不跑 B 站浏览器、Obsidian、登录态采集、个人剪藏，这些留在本机。
+- 不调用公司内网模型，不搬 `.env`。
+- 不发布公开站，不开 Pages。
+- 不生成摘要、不打分。没有获准的云端模型，一切条目状态都是 `unrated`（未评选）。
+
+## 目录
+
+```
+collector/       从 ~/Projects/jingtong-intel 复制的采集依赖（23 个模块 + sources.yaml）
+  collect.py     原采集器，只改了两处：GitHub API 带 token、云端强制社交暂停
+cloud/
+  archive.py     AES-256-GCM 密封格式（JTG1）
+  state.py       源冷却、连败退避、台账
+  pipeline.py    plan / fetch / package / verify
+  render.py      私有预览 + 公开候选（候选不自动转公开）
+  sources.json   源清单（由 tools/build_catalog.py 交叉核对生成）
+  public-approved.json  公开白名单，默认空
+  run.py         命令行入口
+tools/           源清单与实测报告生成器
+tests/           30 项回归测试，不联网
+docs/            操作说明与实测清单
+```
+
+## 密钥
+
+只有一个：`JTG_ARCHIVE_KEY`，32 字节的 base64（`openssl rand -base64 32`）。
+
+存在仓库的 Actions Secrets 里，不进代码。没有它就整轮失败，不会降级成明文写盘。
+
+## 手动跑一次
+
+Actions 页面 → `境瞳雷达 · 云端采集` → Run workflow。勾 `preview_only` 就只恢复归档出预览，不抓取。
+
+本机跑：
+
+```bash
+export JTG_ARCHIVE_KEY='<base64>'
+export JINGTONG_CLOUD=1
+python cloud/run.py run --repo run/archive --work run --preview
+python cloud/run.py verify --repo run/archive
+```
+
+## 暂停
+
+Actions 页面点 workflow 右侧 `...` → Disable workflow。归档和已发布内容都不受影响，恢复时 Enable 即可。
+
+## 回滚
+
+归档是加密的增量批次，一条记录一个稳定 ID。要回到某个时点：
+
+```bash
+git log --oneline origin/df-input          # 找目标批次的提交
+git checkout <commit> -- batches state      # 在单独 worktree 里恢复
+```
+
+因为每轮"先恢复再更新"，用旧提交重跑 `package` 会把台账回退到那一刻，且不会重复抓取（`fetch` 可以从 `run/raw.json` 复用，或用 `--at` 重建计划）。
+
+**不做的事**：不 force push、不在检出到别人写入时强推。发现 `git rev-parse HEAD != base` 时 archive job 直接失败，等人处理。
+
+## 费用
+
+GitHub Free 私有库给 2,000 分钟/月，与 DF-Rank 共用。
+
+| | 每次 | 每天 | 每月 | 备注 |
+| --- | --- | --- | --- | --- |
+| DF-Rank（现况实测） | 5.6 分钟 | 8 次 | ≈1,350 | 取自最近 13 次 scheduled collection，共 73 分钟 |
+| 本仓库（全量实测 88.7 秒 + setup） | ≈2.5 分钟 | 6 次 | ≈450 | 110 个入口并行 6 路 |
+| 合计 | | | ≈1,800 | 余量约 200 分钟/月 |
+
+已按 4 小时定；要再降频改 `collect.yml` 里那一行 cron 即可（`17 */6 * * *` → 每月约 300 分钟）。
+
+## 仍然缺什么
+
+| 功能 | 现状 | 启用需要 |
+| --- | --- | --- |
+| 双轮评分、预筛、归组、精选 | 未启用 | 一个获准的公网模型 API（Anthropic / OpenAI / 国内合规云），按 1,000 条/月估约 3–8 美元 |
+| 正式日报（北京 08:00–08:00 口径） | 未启用 | 同上；刊期模板参考原项目 `reports/edition.ts` |
+| 公开读者站 | 白名单已批准 8 个源，公开仓还没建 | 另建 `jingtong-intel-site` + 独立部署密钥 |
+| X / 小红书 / 即刻 / 微信原文 | 永久暂停 | 需要登录态，不适合放云端 |
+
+## 边界
+
+`collector/` 是从 `~/Projects/jingtong-intel` 复制的，不跟随软链接、不整目录打包、不改原库远端。两份代码的分叉点固定为：
+
+1. GitHub API 请求带 `GITHUB_TOKEN`（未认证只有 60 次/小时，多源并发直接 403）。
+2. `social_platform_hold.py` 加了 `cloud_forced_pause()`，云端按域名硬拦社交与微信。
+3. `ashby` 解析器的 `DATA` 在云端指向任务临时目录，不读本机岗位基线。

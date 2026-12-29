@@ -1,0 +1,290 @@
+"""本地回归测试：不联网，验证加密、冷却、去重、硬拦和归档完整性。
+
+跑法：python -m unittest discover -s tests -v
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from cloud import archive, pipeline, render  # noqa: E402
+from cloud.state import State, parse_iso  # noqa: E402
+
+KEY = base64.b64encode(b"0" * 32).decode("ascii")
+NOW = datetime(2026, 12, 29, 2, 17, tzinfo=timezone.utc)
+CATALOG = pipeline.load_catalog()
+BY_KEY, BY_FEED = pipeline.catalog_indexes(CATALOG)
+
+
+def feed_url_of(source_key: str) -> str:
+    return BY_KEY[source_key]["feeds"][0]["url"]
+
+
+def item(source_key: str, title: str, url: str, summary: str = "", published: str = "2026-12-28") -> dict:
+    return {
+        "id": title[:8],
+        "owner": BY_KEY[source_key]["name"],
+        "title": title,
+        "url": url,
+        "date": published,
+        "published_at": f"{published}T00:00:00+00:00",
+        "summary": summary,
+        "feed": feed_url_of(source_key),
+    }
+
+
+class ArchiveTest(unittest.TestCase):
+    def test_roundtrip(self):
+        key = base64.b64decode(KEY)
+        payload = {"a": 1, "中文": "值"}
+        blob = archive.seal_json(payload, key)
+        self.assertTrue(blob.startswith(b"JTG1"))
+        self.assertEqual(archive.open_json(blob, key), payload)
+
+    def test_wrong_key_refused(self):
+        blob = archive.seal_json({"a": 1}, base64.b64decode(KEY))
+        with self.assertRaises(archive.ArchiveFormatError):
+            archive.open_json(blob, base64.b64decode(base64.b64encode(b"1" * 32)))
+
+    def test_plain_json_refused(self):
+        with self.assertRaises(archive.ArchiveFormatError):
+            archive.open_json(b'{"a":1}', base64.b64decode(KEY))
+
+    def test_missing_key_is_fatal(self):
+        old = os.environ.pop("JTG_ARCHIVE_KEY", None)
+        try:
+            with self.assertRaises(archive.ArchiveKeyError):
+                archive.key_from_env()
+        finally:
+            if old is not None:
+                os.environ["JTG_ARCHIVE_KEY"] = old
+
+    def test_symlink_refused(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "real.txt").write_text("x")
+            (root / "link").symlink_to(root / "real.txt")
+            with self.assertRaises(archive.ArchiveFormatError):
+                archive.refuse_symlinks(root)
+
+
+class StateTest(unittest.TestCase):
+    def test_new_source_is_due(self):
+        st = State()
+        self.assertTrue(st.is_due("arxiv", 120, NOW))
+
+    def test_interval_respected(self):
+        st = State()
+        st.record_result("arxiv", "ok", NOW, new_count=3)
+        self.assertFalse(st.is_due("arxiv", 120, NOW + timedelta(minutes=119)))
+        self.assertTrue(st.is_due("arxiv", 120, NOW + timedelta(minutes=120)))
+
+    def test_daily_source_not_checked_every_round(self):
+        st = State()
+        st.record_result("aihot", "ok", NOW)
+        self.assertFalse(st.is_due("aihot", 1440, NOW + timedelta(hours=3)))
+        self.assertTrue(st.is_due("aihot", 1440, NOW + timedelta(hours=24)))
+
+    def test_backoff_grows(self):
+        st = State()
+        st.record_result("arxiv", "failed", NOW)
+        wait1 = parse_iso(st.source("arxiv").hold_until) - NOW
+        self.assertEqual(wait1, timedelta(minutes=30))
+        later = NOW + timedelta(minutes=31)
+        st.record_result("arxiv", "failed", later)
+        wait2 = parse_iso(st.source("arxiv").hold_until) - later
+        self.assertEqual(wait2, timedelta(minutes=60))
+        self.assertFalse(st.is_due("arxiv", 120, later + timedelta(minutes=5)))
+
+    def test_rate_limit_holds_longer(self):
+        st = State()
+        st.record_result("arxiv", "failed", NOW, rate_limited=True)
+        self.assertEqual(parse_iso(st.source("arxiv").hold_until) - NOW, timedelta(minutes=240))
+
+    def test_success_clears_hold(self):
+        st = State()
+        st.record_result("arxiv", "failed", NOW, rate_limited=True)
+        st.record_result("arxiv", "ok", NOW + timedelta(minutes=241))
+        self.assertIsNone(st.source("arxiv").hold_until)
+        self.assertEqual(st.source("arxiv").fail_streak, 0)
+
+    def test_zero_new_still_counts_as_success(self):
+        st = State()
+        st.record_result("arxiv", "empty", NOW, new_count=0)
+        self.assertEqual(st.source("arxiv").last_status, "empty")
+        self.assertEqual(st.source("arxiv").fail_streak, 0)
+
+    def test_prune_keeps_recent(self):
+        st = State()
+        st.remember("aaa", first_seen="2026-01-01T00:00:00+00:00", digest="d", source="arxiv", status="unrated")
+        st.remember("bbb", first_seen=NOW.isoformat(), digest="d", source="arxiv", status="unrated")
+        removed = st.prune(NOW, ttl_days=180)
+        self.assertEqual(removed, 1)
+        self.assertIn("bbb", st.records)
+
+
+class PipelineTest(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.repo = Path(self.td.name) / "archive"
+        self.work = Path(self.td.name) / "work"
+        self.work.mkdir(parents=True, exist_ok=True)
+        os.environ["JTG_ARCHIVE_KEY"] = KEY
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def _raw(self, items, per_source=None) -> Path:
+        raw = {"at": NOW.isoformat(), "items": items, "per_source": per_source or {"arxiv": {"status": "ok", "items": len(items), "errors": []}}}
+        p = self.work / "raw.json"
+        p.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        return p
+
+    def test_first_round_creates_batch(self):
+        raw = self._raw([item("arxiv", "论文甲", "https://arxiv.org/abs/1")])
+        summary = pipeline.cmd_package(self.repo, raw, self.work / "s.json", NOW)
+        self.assertEqual(summary["added"], 1)
+        self.assertTrue(summary["changed"])
+        self.assertTrue((self.repo / summary["batch"]).exists())
+        self.assertTrue(summary["batch"].startswith("batches/2026-12/"))
+
+    def test_second_round_same_item_is_not_new(self):
+        raw = self._raw([item("arxiv", "论文甲", "https://arxiv.org/abs/1")])
+        pipeline.cmd_package(self.repo, raw, self.work / "s1.json", NOW)
+        second = pipeline.cmd_package(self.repo, raw, self.work / "s2.json", NOW + timedelta(hours=3))
+        self.assertEqual(second["added"], 0)
+        self.assertEqual(second["unchanged"], 1)
+        self.assertFalse(second["changed"])
+        self.assertIsNone(second["batch"])
+
+    def test_new_item_appends_and_keeps_first_seen(self):
+        raw1 = self._raw([item("arxiv", "论文甲", "https://arxiv.org/abs/1")])
+        pipeline.cmd_package(self.repo, raw1, self.work / "s1.json", NOW)
+        later = NOW + timedelta(hours=3)
+        raw2 = self._raw([
+            item("arxiv", "论文甲", "https://arxiv.org/abs/1"),
+            item("arxiv", "论文乙", "https://arxiv.org/abs/2"),
+        ])
+        summary = pipeline.cmd_package(self.repo, raw2, self.work / "s2.json", later)
+        self.assertEqual(summary["added"], 1)
+        self.assertEqual(summary["unchanged"], 1)
+        state = pipeline.State.from_dict(archive.open_file(self.repo / "state" / "state.df", base64.b64decode(KEY)))
+        first = state.records[pipeline.fingerprint("https://arxiv.org/abs/1", "论文甲")]
+        self.assertTrue(first["first_seen"].startswith("2026-12-29T02:17"))
+
+    def test_social_url_rejected_even_without_hold_file(self):
+        os.environ["JINGTONG_CLOUD"] = "1"
+        try:
+            bad = [item("arxiv", "转帖", "https://x.com/someone/status/1")]
+            raw = self._raw(bad)
+            summary = pipeline.cmd_package(self.repo, raw, self.work / "s.json", NOW)
+            self.assertEqual(summary["added"], 0)
+            self.assertEqual(summary["rejected"], 1)
+        finally:
+            os.environ.pop("JINGTONG_CLOUD", None)
+
+    def test_wechat_url_rejected(self):
+        raw = self._raw([item("arxiv", "公众号文章", "https://mp.weixin.qq.com/s/abc")])
+        summary = pipeline.cmd_package(self.repo, raw, self.work / "s.json", NOW)
+        self.assertEqual(summary["rejected"], 1)
+
+    def test_failed_source_keeps_old_records(self):
+        raw1 = self._raw([item("arxiv", "论文甲", "https://arxiv.org/abs/1")])
+        pipeline.cmd_package(self.repo, raw1, self.work / "s1.json", NOW)
+        raw2 = self._raw([], {"arxiv": {"status": "failed", "items": 0, "errors": [{"feed": feed_url_of("arxiv"), "kind": "timeout", "detail": "timed out"}]}})
+        summary = pipeline.cmd_package(self.repo, raw2, self.work / "s2.json", NOW + timedelta(hours=3))
+        self.assertEqual(summary["added"], 0)
+        self.assertEqual(summary["totals"]["records"], 1)  # 旧数据还在
+        state = pipeline.State.from_dict(archive.open_file(self.repo / "state" / "state.df", base64.b64decode(KEY)))
+        self.assertEqual(state.source("arxiv").last_status, "failed")
+        self.assertGreater(state.source("arxiv").fail_streak, 0)
+
+    def test_empty_round_writes_no_batch(self):
+        raw = self._raw([], {"arxiv": {"status": "empty", "items": 0, "errors": []}})
+        summary = pipeline.cmd_package(self.repo, raw, self.work / "s.json", NOW)
+        self.assertFalse(summary["changed"])
+        batches = list((self.repo / "batches").rglob("*.df")) if (self.repo / "batches").exists() else []
+        self.assertEqual(batches, [])
+
+    def test_verify_passes_on_clean_archive(self):
+        raw = self._raw([item("arxiv", "论文甲", "https://arxiv.org/abs/1")])
+        pipeline.cmd_package(self.repo, raw, self.work / "s.json", NOW)
+        self.assertTrue(pipeline.cmd_verify(self.repo)["ok"])
+
+    def test_verify_catches_tampered_batch(self):
+        raw = self._raw([item("arxiv", "论文甲", "https://arxiv.org/abs/1")])
+        summary = pipeline.cmd_package(self.repo, raw, self.work / "s.json", NOW)
+        target = self.repo / summary["batch"]
+        blob = bytearray(target.read_bytes())
+        blob[-5] ^= 0xFF
+        target.write_bytes(bytes(blob))
+        self.assertFalse(pipeline.cmd_verify(self.repo)["ok"])
+
+    def test_plan_skips_needs_key_source(self):
+        plan = pipeline.cmd_plan(self.repo, Path(ROOT / "cloud" / "sources.json"), self.work / "plan.json", NOW)
+        self.assertIn("openalex-social-sim", plan["skipped"])
+        self.assertNotIn("openalex-social-sim", plan["due"])
+
+    def test_plan_respects_interval_after_success(self):
+        raw = self._raw([item("arxiv", "论文甲", "https://arxiv.org/abs/1")])
+        pipeline.cmd_package(self.repo, raw, self.work / "s.json", NOW)
+        plan = pipeline.cmd_plan(self.repo, Path(ROOT / "cloud" / "sources.json"), self.work / "p2.json", NOW + timedelta(minutes=30))
+        interval = BY_KEY["arxiv"]["interval_minutes"]
+        if interval > 30:
+            self.assertIn("arxiv", plan["waiting"])
+        plan_later = pipeline.cmd_plan(self.repo, Path(ROOT / "cloud" / "sources.json"), self.work / "p3.json", NOW + timedelta(minutes=interval + 1))
+        self.assertIn("arxiv", plan_later["due"])
+
+
+class SafetyTest(unittest.TestCase):
+    def test_safe_origin_strips_tracking_query(self):
+        url, ok = render.safe_origin("https://example.com/a?utm_source=x#frag")
+        self.assertTrue(ok)
+        self.assertEqual(url, "https://example.com/a")
+
+    def test_safe_origin_rejects_credential_query(self):
+        for bad in ("https://example.com/a?token=secret", "https://example.com/a?access_token=x", "https://example.com/a?sig=y"):
+            self.assertEqual(render.safe_origin(bad), ("", False))
+
+    def test_safe_origin_rejects_social_and_wechat(self):
+        for bad in ("https://x.com/a", "https://mp.weixin.qq.com/s/x", "https://www.xiaohongshu.com/x"):
+            self.assertEqual(render.safe_origin(bad), ("", False))
+
+    def test_safe_origin_rejects_non_http(self):
+        self.assertEqual(render.safe_origin("file:///etc/passwd"), ("", False))
+        self.assertEqual(render.safe_origin("javascript:alert(1)"), ("", False))
+
+    def test_public_list_only_contains_cloud_enabled_sources(self):
+        approved = json.loads((ROOT / "cloud" / "public-approved.json").read_text(encoding="utf-8"))
+        keys = {s["key"] for s in CATALOG["sources"] if s.get("cloud") == "enabled"}
+        # 白名单里的每个名字都必须是真实存在、云端可采的源；写错了就会被这条抓住
+        self.assertTrue(set(approved["sources"]).issubset(keys))
+
+    def test_candidates_empty_when_nothing_approved(self):
+        with tempfile.TemporaryDirectory() as td:
+            os.environ["JTG_ARCHIVE_KEY"] = KEY
+            repo = Path(td) / "archive"
+            raw = {"at": NOW.isoformat(), "items": [item("arxiv", "论文甲", "https://arxiv.org/abs/1")], "per_source": {"arxiv": {"status": "ok", "items": 1, "errors": []}}}
+            p = Path(td) / "raw.json"
+            p.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            pipeline.cmd_package(repo, p, Path(td) / "s.json", NOW)
+            cand = render.build_candidates(repo, CATALOG, approved_sources=set())
+            self.assertEqual(cand["candidates"], 0)  # 白名单为空就不出
+            self.assertGreaterEqual(cand["blocked"].get("信源未批准", 0), 1)
+            # 批准 arxiv 之后，同一条就能出，但字段里不能带正文和评分
+            cand2 = render.build_candidates(repo, CATALOG, approved_sources={"arxiv"})
+            self.assertEqual(cand2["candidates"], 1)
+            self.assertFalse(set(cand2["items"][0]) & render.FORBIDDEN_FIELDS)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

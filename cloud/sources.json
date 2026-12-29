@@ -1,0 +1,1917 @@
+{
+ "generated_at": "2026-12-29T02:16:47+00:00",
+ "default_interval_minutes": 180,
+ "counts": {
+  "yaml_sources": 82,
+  "yaml_entries": 115,
+  "enabled": 81,
+  "needs_key": 1,
+  "hold": 0,
+  "mapped_to_engine": 80,
+  "aihot_native_not_collcted": 77
+ },
+ "sources": [
+  {
+   "key": "humansand",
+   "name": "humans&",
+   "group": "competitors",
+   "engine_id": "humansand-official",
+   "interval_minutes": 240,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "competitor_details",
+     "url": "https://humansand.ai/sitemap.xml"
+    },
+    {
+     "type": "ashby",
+     "url": "https://api.ashbyhq.com/posting-api/job-board/humans-and"
+    }
+   ]
+  },
+  {
+   "key": "simile",
+   "name": "Simile",
+   "group": "competitors",
+   "engine_id": "simile-official",
+   "interval_minutes": 240,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.simile.com/blog"
+    },
+    {
+     "type": "ashby",
+     "url": "https://api.ashbyhq.com/posting-api/job-board/simile"
+    }
+   ]
+  },
+  {
+   "key": "matraix",
+   "name": "matraix",
+   "group": "competitors",
+   "engine_id": "matraix-official",
+   "interval_minutes": 240,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "matraix_research",
+     "url": "https://matraix.ai/sitemap.xml"
+    }
+   ]
+  },
+  {
+   "key": "aaru",
+   "name": "aaru",
+   "group": "competitors",
+   "engine_id": "aaru-official",
+   "interval_minutes": 240,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "competitor_details",
+     "url": "https://aaru.com/sitemap.xml"
+    },
+    {
+     "type": "ashby",
+     "url": "https://api.ashbyhq.com/posting-api/job-board/aaru"
+    }
+   ]
+  },
+  {
+   "key": "tsinghua_fib",
+   "name": "清华 FIB Lab · AgentSociety",
+   "group": "competitors",
+   "engine_id": "tsinghua-fib",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github",
+     "url": "https://api.github.com/repos/tsinghua-fib-lab/AgentSociety/releases?per_page=30"
+    },
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=au:%22Piao%2C+Jinghua%22+AND+%28abs:%22AgentSociety%22+OR+ti:%22social+simulation%22+OR+ti:%22social+simulator%22+OR+ti:%22social+world+model%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+    }
+   ]
+  },
+  {
+   "key": "fudan_disc",
+   "name": "复旦 DISC · SocioVerse",
+   "group": "competitors",
+   "engine_id": "fudan-disc",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github",
+     "url": "https://api.github.com/repos/sii-research/SocioVerse2/releases?per_page=30"
+    },
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=au:%22Wei%2C+Zhongyu%22+AND+%28abs:%22SocioVerse%22+OR+ti:%22social+simulation%22+OR+ti:%22social+simulator%22+OR+ti:%22social+world+model%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+    }
+   ]
+  },
+  {
+   "key": "ruc_yulan",
+   "name": "人大高瓴 · 玉兰万象 OneSim",
+   "group": "competitors",
+   "engine_id": "ruc-yulan",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github",
+     "url": "https://api.github.com/repos/RUC-GSAI/YuLan-OneSim/commits?path=src&per_page=30"
+    },
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=au:%22Gao%2C+Heyang%22+AND+au:%22Chen%2C+Xu%22+AND+%28ti:%22YuLan-OneSim%22+OR+abs:%22YuLan-OneSim%22+OR+ti:%22social+simulation%22+OR+ti:%22social+simulator%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+    }
+   ]
+  },
+  {
+   "key": "stanford_town",
+   "name": "Stanford Generative Agents（斯坦福小镇）",
+   "group": "competitors",
+   "engine_id": null,
+   "interval_minutes": 180,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": []
+  },
+  {
+   "key": "imario",
+   "name": "iMario",
+   "group": "competitors",
+   "engine_id": "imario",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "imario_changelog",
+     "url": "https://imario.ai/zh/docs/resources/changelog"
+    },
+    {
+     "type": "imario_blog",
+     "url": "https://imario.ai/zh/blog"
+    }
+   ]
+  },
+  {
+   "key": "dongfeng-procurement",
+   "name": "东风汽车采购招投标平台",
+   "group": "competitors",
+   "engine_id": "dongfeng-procurement",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "dongfeng_feed",
+     "url": "https://etp.dfmc.com.cn/"
+    }
+   ]
+  },
+  {
+   "key": "fairgen",
+   "name": "Fairgen",
+   "group": "competitors",
+   "engine_id": "fairgen",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://fairgen.ai/blog"
+    }
+   ]
+  },
+  {
+   "key": "fishdog",
+   "name": "FishDog",
+   "group": "competitors",
+   "engine_id": "fishdog",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://fish.dog/news"
+    }
+   ]
+  },
+  {
+   "key": "lakmoos",
+   "name": "Lakmoos AI",
+   "group": "competitors",
+   "engine_id": "lakmoos",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://lakmoos.com/blog"
+    }
+   ]
+  },
+  {
+   "key": "marketrix",
+   "name": "Marketrix",
+   "group": "competitors",
+   "engine_id": "marketrix",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://marketrix.substack.com/feed"
+    }
+   ]
+  },
+  {
+   "key": "listen-labs",
+   "name": "Listen Labs",
+   "group": "competitors",
+   "engine_id": "listen-labs",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://listenlabs.com/blog"
+    },
+    {
+     "type": "journal_feed",
+     "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC-3a4KaoUH9edies77-8jzQ"
+    }
+   ]
+  },
+  {
+   "key": "evidenza",
+   "name": "Evidenza",
+   "group": "competitors",
+   "engine_id": "evidenza",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.evidenza.ai/research"
+    }
+   ]
+  },
+  {
+   "key": "proof-of-human",
+   "name": "Proof of Human（原 Roundtable）",
+   "group": "competitors",
+   "engine_id": "proof-of-human",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://poh.org/blog"
+    }
+   ]
+  },
+  {
+   "key": "trooly",
+   "name": "Trooly",
+   "group": "competitors",
+   "engine_id": "trooly",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.trooly.ai/zh-cn/report"
+    }
+   ]
+  },
+  {
+   "key": "yabble",
+   "name": "Yabble（YouGov）",
+   "group": "competitors",
+   "engine_id": "yabble",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.yabble.com/blog/rss.xml"
+    }
+   ]
+  },
+  {
+   "key": "outset-careers",
+   "name": "Outset · 招聘",
+   "group": "competitors",
+   "engine_id": "outset-careers",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "ashby",
+     "url": "https://api.ashbyhq.com/posting-api/job-board/outset"
+    }
+   ]
+  },
+  {
+   "key": "minds",
+   "name": "Minds",
+   "group": "competitors",
+   "engine_id": "minds",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://getminds.ai/press"
+    },
+    {
+     "type": "commercial_feed",
+     "url": "https://getminds.ai/blog"
+    }
+   ]
+  },
+  {
+   "key": "replism",
+   "name": "Replism",
+   "group": "competitors",
+   "engine_id": "replism",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://replism.com/blog"
+    }
+   ]
+  },
+  {
+   "key": "ipsos-synthetic",
+   "name": "Ipsos · 合成受众与数字孪生",
+   "group": "competitors",
+   "engine_id": "ipsos-synthetic",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.ipsos.com/en/rss.xml"
+    }
+   ]
+  },
+  {
+   "key": "toluna-synthetic",
+   "name": "Toluna · 虚拟人格与 AI 测试",
+   "group": "competitors",
+   "engine_id": "toluna-synthetic",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://tolunacorporate.com/feed/"
+    }
+   ]
+  },
+  {
+   "key": "outset-youtube",
+   "name": "Outset · 官方 YouTube",
+   "group": "competitors",
+   "engine_id": "outset-youtube",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCas0N_bw7W0htSqRN-fQxGw"
+    }
+   ]
+  },
+  {
+   "key": "mizzen",
+   "name": "Mizzen AI 觅深科技",
+   "group": "competitors",
+   "engine_id": "mizzen",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://mizzen.top/blog"
+    },
+    {
+     "type": "commercial_feed",
+     "url": "https://mizzen.top/case-studies"
+    }
+   ]
+  },
+  {
+   "key": "bestcem-twinsouls",
+   "name": "倍市得 · TwinSouls 数字人样本",
+   "group": "competitors",
+   "engine_id": "bestcem-twinsouls",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.bestcem.com/blog/"
+    }
+   ]
+  },
+  {
+   "key": "deepzero-ai-consumer",
+   "name": "深演智能 DeepZero · AI消费者与公告",
+   "group": "competitors",
+   "engine_id": "deepzero-ai-consumer",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.deepzero.com/news/news_center/"
+    },
+    {
+     "type": "commercial_feed",
+     "url": "https://www.deepzero.com/news/report/"
+    },
+    {
+     "type": "hkex_announcements",
+     "url": "https://www1.hkexnews.hk/search/titleSearchServlet.do"
+    }
+   ]
+  },
+  {
+   "key": "qualtrics-synthetic",
+   "name": "Qualtrics · 合成样本与研究代理",
+   "group": "competitors",
+   "engine_id": "qualtrics-synthetic",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.qualtrics.com/articles/strategy-research/"
+    },
+    {
+     "type": "commercial_feed",
+     "url": "https://www.qualtrics.com/news/"
+    }
+   ]
+  },
+  {
+   "key": "dynata-synthetic",
+   "name": "Dynata · 合成数据与模拟研究",
+   "group": "competitors",
+   "engine_id": "dynata-synthetic",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.dynata.com/feed/"
+    }
+   ]
+  },
+  {
+   "key": "cint-synthetic",
+   "name": "Cint · 合成受众与 AI 调研",
+   "group": "competitors",
+   "engine_id": "cint-synthetic",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.cint.com/feed/"
+    }
+   ]
+  },
+  {
+   "key": "gwi-synthetic",
+   "name": "GWI · 合成受众与调研数据",
+   "group": "competitors",
+   "engine_id": "gwi-synthetic",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://www.gwi.com/blog"
+    }
+   ]
+  },
+  {
+   "key": "personahive",
+   "name": "PersonaHive · 合成样本与验证",
+   "group": "competitors",
+   "engine_id": "personahive",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://personahive.ai/blog"
+    }
+   ]
+  },
+  {
+   "key": "escalent-persona",
+   "name": "Escalent · Persona Intelligence",
+   "group": "competitors",
+   "engine_id": "escalent-persona",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "commercial_feed",
+     "url": "https://escalent.co/news/"
+    }
+   ]
+  },
+  {
+   "key": "media-tmtpost",
+   "name": "钛媒体 · 社会模拟报道",
+   "group": "competitors",
+   "engine_id": "media-tmtpost",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.tmtpost.com/feed"
+    }
+   ]
+  },
+  {
+   "key": "media-xinzhiyuan",
+   "name": "新智元 · 社会模拟报道",
+   "group": "competitors",
+   "engine_id": "media-xinzhiyuan",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.aiera.com.cn/feed"
+    }
+   ]
+  },
+  {
+   "key": "csf-notices",
+   "name": "中国仿真学会 · 通知通告",
+   "group": "competitors",
+   "engine_id": "csf-notices",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "csf_notices",
+     "url": "http://www.csf-sim.org.cn/catalog/114"
+    }
+   ]
+  },
+  {
+   "key": "aihot",
+   "name": "AIHOT 全球 AI 风向（组织内部使用，免费）",
+   "group": "signals",
+   "engine_id": null,
+   "interval_minutes": 180,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "json",
+     "url": "https://aihot.news/api/v1/items?mode=all&limit=30"
+    }
+   ]
+  },
+  {
+   "key": "arxiv",
+   "name": "arXiv 论文（social simulation / LLM society）",
+   "group": "signals",
+   "engine_id": "arxiv-social-sim",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=ti:%22social+simulation%22+OR+ti:%22generative+agents%22+OR+ti:%22social+world+model%22+OR+ti:%22agent+society%22+OR+ti:%22synthetic+population%22+OR+ti:%22computational+social+science%22+OR+ti:%22social+agents%22+OR+ti:%22agent-based+social%22&max_results=30&sortBy=submittedDate&sortOrder=descending"
+    },
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=%28ti%3A%22LLM+societies%22+OR+ti%3A%22agent+societies%22+OR+ti%3A%22opinion+dynamics%22+OR+ti%3A%22collective+behavior%22+OR+ti%3A%22social+simulator%22+OR+ti%3A%22agent-based+world+modeling%22%29+AND+%28abs%3A%22language+models%22+OR+abs%3A%22language+model%22+OR+abs%3A%22generative+agents%22%29&max_results=100&sortBy=submittedDate&sortOrder=descending"
+    },
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=%28ti%3A%22world+model%22+OR+ti%3A%22world+modeling%22%29+AND+%28abs%3A%22social+interaction%22+OR+abs%3A%22social+dynamics%22+OR+abs%3A%22agent+societies%22+OR+abs%3A%22collective+behavior%22%29&max_results=100&sortBy=submittedDate&sortOrder=descending"
+    },
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=%28ti%3A%22user+simulator%22+OR+ti%3A%22user+simulation%22+OR+ti%3A%22simulated+users%22+OR+ti%3A%22silicon+sampling%22+OR+ti%3A%22synthetic+respondents%22+OR+ti%3A%22synthetic+respondent%22+OR+ti%3A%22synthetic+participants%22+OR+ti%3A%22synthetic+users%22%29+AND+%28abs%3A%22language+model%22+OR+abs%3A%22language+models%22+OR+abs%3A%22LLM%22+OR+abs%3A%22agent%22%29&max_results=30&sortBy=submittedDate&sortOrder=descending"
+    },
+    {
+     "type": "journal_feed",
+     "url": "https://rss.arxiv.org/rss/cs.MA"
+    },
+    {
+     "type": "journal_feed",
+     "url": "https://rss.arxiv.org/rss/cs.CY"
+    },
+    {
+     "type": "journal_feed",
+     "url": "https://rss.arxiv.org/rss/cs.SI"
+    },
+    {
+     "type": "journal_feed",
+     "url": "https://rss.arxiv.org/rss/cs.IR"
+    },
+    {
+     "type": "journal_feed",
+     "url": "https://rss.arxiv.org/rss/cs.HC"
+    },
+    {
+     "type": "journal_feed",
+     "url": "https://rss.arxiv.org/rss/cs.CL"
+    }
+   ]
+  },
+  {
+   "key": "nvidia-user-simulation",
+   "name": "NVIDIA · NeMo User Sim 与 Nemotron-Personas",
+   "group": "signals",
+   "engine_id": "nvidia-user-simulation",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/NVIDIA-NeMo/UserSim/releases.atom"
+    },
+    {
+     "type": "huggingface",
+     "url": "https://huggingface.co/api/datasets"
+    }
+   ]
+  },
+  {
+   "key": "uiuc-swm-bench",
+   "name": "UIUC U Lab · SWM-Bench",
+   "group": "signals",
+   "engine_id": "uiuc-swm-bench",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/ulab-uiuc/social-world-model/commits/main/swm.atom"
+    },
+    {
+     "type": "swm_dataset",
+     "url": "https://huggingface.co/api/datasets/ulab-ai/swm-bench/commits/main"
+    },
+    {
+     "type": "swm_papers",
+     "url": "https://export.arxiv.org/api/query?search_query=%28au:%22Yu%2C+Haofei%22+OR+au:%22Zhao%2C+Yining%22+OR+au:%22You%2C+Jiaxuan%22+OR+au:%22Lin%2C+Guanyu%22%29+AND+%28abs:%22SWM-Bench%22+OR+ti:%22social+world+models%22+OR+ti:%22social+world+model%22%29&sortBy=lastUpdatedDate&sortOrder=descending&max_results=100"
+    }
+   ]
+  },
+  {
+   "key": "deepmind-concordia",
+   "name": "Google DeepMind · Concordia",
+   "group": "signals",
+   "engine_id": "deepmind-concordia",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/google-deepmind/concordia/commits/main/concordia.atom"
+    }
+   ]
+  },
+  {
+   "key": "ysocial",
+   "name": "YSocial · 社交网络模拟器",
+   "group": "signals",
+   "engine_id": "ysocial",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/YSocialTwin/YSocial/releases.atom"
+    }
+   ]
+  },
+  {
+   "key": "mesa-abm",
+   "name": "Mesa · Python 智能体建模社区",
+   "group": "signals",
+   "engine_id": "mesa-abm",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/mesa/mesa/releases.atom"
+    },
+    {
+     "type": "github_atom",
+     "url": "https://github.com/mesa/mesa/commits/main/mesa.atom"
+    }
+   ]
+  },
+  {
+   "key": "deepcog-posim",
+   "name": "信息工程大学 DeepCogLab · POSIM",
+   "group": "signals",
+   "engine_id": "deepcog-posim",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/DeepCogLab/posim/commits/main/datasets.atom"
+    }
+   ]
+  },
+  {
+   "key": "hust-ai4ss",
+   "name": "华中科技大学 AI4SS · OpenSim / M²Sim",
+   "group": "signals",
+   "engine_id": "hust-ai4ss",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=au:%22Zhang%2C+YunYao%22+AND+au:%22Song%2C+Zikai%22+AND+%28ti:%22social+simulation%22+OR+ti:%22open-population%22%29&max_results=10&sortBy=submittedDate&sortOrder=descending"
+    }
+   ]
+  },
+  {
+   "key": "simulacra-econ",
+   "name": "Simulacra Inc. / 东京大学 · EconSimulacra",
+   "group": "signals",
+   "engine_id": "simulacra-econ",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/SimulacraBusiness/econsimulacra/commits/main.atom"
+    }
+   ]
+  },
+  {
+   "key": "cogsuite-personas",
+   "name": "新南威尔士大学 · CogSuite",
+   "group": "signals",
+   "engine_id": "cogsuite-personas",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/sion-w/CogSuite/releases.atom"
+    }
+   ]
+  },
+  {
+   "key": "journal-jasss",
+   "name": "Journal of Artificial Societies and Social Simulation",
+   "group": "signals",
+   "engine_id": "journal-jasss",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.jasss.org/JASSS.xml"
+    }
+   ]
+  },
+  {
+   "key": "comses-model-library",
+   "name": "CoMSES Net Computational Model Library",
+   "group": "signals",
+   "engine_id": "comses-model-library",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.comses.net/feeds/rss/"
+    }
+   ]
+  },
+  {
+   "key": "journal-computational-social-science",
+   "name": "Journal of Computational Social Science",
+   "group": "signals",
+   "engine_id": "journal-computational-social-science",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://link.springer.com/search.rss?facet-journal-id=42001"
+    }
+   ]
+  },
+  {
+   "key": "journal-epj-data-science",
+   "name": "EPJ Data Science",
+   "group": "signals",
+   "engine_id": "journal-epj-data-science",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://link.springer.com/search.rss?facet-journal-id=13688"
+    }
+   ]
+  },
+  {
+   "key": "journal-complex-intelligent-systems",
+   "name": "Complex & Intelligent Systems",
+   "group": "signals",
+   "engine_id": "journal-complex-intelligent-systems",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://link.springer.com/search.rss?facet-journal-id=40747&query=%22social+simulation%22+OR+%22generative+agents%22+OR+%22synthetic+population%22"
+    }
+   ]
+  },
+  {
+   "key": "essa-events",
+   "name": "European Social Simulation Association",
+   "group": "signals",
+   "engine_id": "essa-events",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://essa.eu.org/feed/?post_type=event"
+    }
+   ]
+  },
+  {
+   "key": "csssa-news",
+   "name": "Computational Social Science Society of the Americas",
+   "group": "signals",
+   "engine_id": "csssa-news",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://computationalsocialscience.org/feed/"
+    }
+   ]
+  },
+  {
+   "key": "pew-survey-methods",
+   "name": "Pew Research Center · 合成民调",
+   "group": "signals",
+   "engine_id": "pew-survey-methods",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.pewresearch.org/feed/"
+    }
+   ]
+  },
+  {
+   "key": "wapor-survey-methods",
+   "name": "WAPOR · 合成样本与民意研究",
+   "group": "signals",
+   "engine_id": "wapor-survey-methods",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://wapor.org/feed/"
+    }
+   ]
+  },
+  {
+   "key": "social-simulation-arena",
+   "name": "Social Simulation Arena",
+   "group": "signals",
+   "engine_id": "social-simulation-arena",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "arena_results",
+     "url": "https://social-simulation-arena.com/data.json"
+    }
+   ]
+  },
+  {
+   "key": "openreview-social-sim",
+   "name": "OpenReview · 社会模拟投稿",
+   "group": "signals",
+   "engine_id": "openreview-social-sim",
+   "interval_minutes": 360,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "openreview",
+     "url": "https://api2.openreview.net/notes/search"
+    },
+    {
+     "type": "openreview",
+     "url": "https://api2.openreview.net/notes/search"
+    },
+    {
+     "type": "openreview",
+     "url": "https://api2.openreview.net/notes/search"
+    }
+   ]
+  },
+  {
+   "key": "ted-procurement",
+   "name": "欧盟 TED · 调研采购公告",
+   "group": "signals",
+   "engine_id": "ted-procurement",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "ted_feed",
+     "url": "https://api.ted.europa.eu/v3/notices/search"
+    }
+   ]
+  },
+  {
+   "key": "scholar-piaojh",
+   "name": "朴景华 · 主页动态",
+   "group": "signals",
+   "engine_id": "scholar-piaojh",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "home_news",
+     "url": "https://piaojh97.github.io/"
+    }
+   ]
+  },
+  {
+   "key": "scholar-fenglixu",
+   "name": "徐丰力 · 主页动态",
+   "group": "signals",
+   "engine_id": "scholar-fenglixu",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "home_news",
+     "url": "https://fenglixu.github.io/"
+    }
+   ]
+  },
+  {
+   "key": "scholar-xymou",
+   "name": "牟馨忆 · 主页动态",
+   "group": "signals",
+   "engine_id": "scholar-xymou",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "home_news",
+     "url": "https://xymou.github.io/"
+    }
+   ]
+  },
+  {
+   "key": "scholar-yueshengbin",
+   "name": "岳圣斌 · 主页动态",
+   "group": "signals",
+   "engine_id": "scholar-yueshengbin",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "home_news",
+     "url": "https://yueshengbin.github.io/"
+    }
+   ]
+  },
+  {
+   "key": "scholar-diyiyang",
+   "name": "杨笛一 Diyi Yang · 社会模拟论文",
+   "group": "signals",
+   "engine_id": "scholar-diyiyang",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=au:%22Yang%2C+Diyi%22+AND+%28ti:%22social+simulation%22+OR+ti:%22generative+agents%22+OR+abs:%22social+simulation%22+OR+abs:%22generative+agents%22+OR+abs:%22human+behavior+simulation%22+OR+ti:%22social+world+model%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+    }
+   ]
+  },
+  {
+   "key": "media-qbitai",
+   "name": "量子位 · 社会模拟报道",
+   "group": "signals",
+   "engine_id": "media-qbitai",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.qbitai.com/feed"
+    }
+   ]
+  },
+  {
+   "key": "media-leiphone",
+   "name": "雷峰网 · 社会模拟报道",
+   "group": "signals",
+   "engine_id": "media-leiphone",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.leiphone.com/feed"
+    }
+   ]
+  },
+  {
+   "key": "ccgp-procurement",
+   "name": "中国政府采购网 · 调研采购公告",
+   "group": "signals",
+   "engine_id": "ccgp-procurement",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "ccgp_feed",
+     "url": "http://search.ccgp.gov.cn/bxsearch"
+    }
+   ]
+  },
+  {
+   "key": "mrweb",
+   "name": "MRWeb · 市场研究行业日更",
+   "group": "signals",
+   "engine_id": "mrweb-drno",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "mrweb",
+     "url": "https://www.mrweb.com/drno/"
+    }
+   ]
+  },
+  {
+   "key": "aisnake-oil",
+   "name": "AI Snake Oil · 合成数据与 AI 论证",
+   "group": "signals",
+   "engine_id": "aisnake-oil",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.aisnakeoil.com/feed"
+    }
+   ]
+  },
+  {
+   "key": "one-useful-thing",
+   "name": "One Useful Thing · Ethan Mollick",
+   "group": "signals",
+   "engine_id": "one-useful-thing",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.oneusefulthing.org/feed"
+    }
+   ]
+  },
+  {
+   "key": "newmr",
+   "name": "NewMR · Ray Poynter",
+   "group": "signals",
+   "engine_id": "newmr",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://newmr.org/feed/"
+    }
+   ]
+  },
+  {
+   "key": "aapor-survey-methods",
+   "name": "AAPOR · 美国民意研究协会",
+   "group": "signals",
+   "engine_id": "aapor-survey-methods",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://aapor.org/feed/"
+    }
+   ]
+  },
+  {
+   "key": "scholar-tianyipeng",
+   "name": "彭天翼 Tianyi Peng · 数字孪生论文",
+   "group": "signals",
+   "engine_id": "scholar-tianyipeng",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "atom",
+     "url": "https://export.arxiv.org/api/query?search_query=au:%22Peng%2C+Tianyi%22+AND+%28abs:%22digital+twin%22+OR+abs:%22digital+twins%22+OR+abs:%22synthetic+respondent%22+OR+abs:%22social+simulation%22+OR+ti:%22persona%22+OR+abs:%22persona+agents%22+OR+abs:%22human+subjects%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+    }
+   ]
+  },
+  {
+   "key": "microsoft-tinytroupe",
+   "name": "Microsoft · TinyTroupe",
+   "group": "signals",
+   "engine_id": "microsoft-tinytroupe",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/microsoft/TinyTroupe/releases.atom"
+    },
+    {
+     "type": "github_atom",
+     "url": "https://github.com/microsoft/TinyTroupe/commits/main.atom"
+    }
+   ]
+  },
+  {
+   "key": "expectedparrot-edsl",
+   "name": "Expected Parrot · EDSL",
+   "group": "signals",
+   "engine_id": "expectedparrot-edsl",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "github_atom",
+     "url": "https://github.com/expectedparrot/edsl/releases.atom"
+    },
+    {
+     "type": "github_atom",
+     "url": "https://github.com/expectedparrot/edsl/commits/main.atom"
+    }
+   ]
+  },
+  {
+   "key": "journal-nature-human-behaviour",
+   "name": "Nature Human Behaviour",
+   "group": "signals",
+   "engine_id": "journal-nature-human-behaviour",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.nature.com/nathumbehav.rss"
+    }
+   ]
+  },
+  {
+   "key": "journal-nature-computational-science",
+   "name": "Nature Computational Science",
+   "group": "signals",
+   "engine_id": "journal-nature-computational-science",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.nature.com/natcomputsci.rss"
+    }
+   ]
+  },
+  {
+   "key": "journal-pnas-social-sciences",
+   "name": "PNAS · Social Sciences",
+   "group": "signals",
+   "engine_id": "journal-pnas-social-sciences",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.pnas.org/rss/Social_Sciences.xml"
+    }
+   ]
+  },
+  {
+   "key": "journal-political-analysis",
+   "name": "Political Analysis",
+   "group": "signals",
+   "engine_id": "journal-political-analysis",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://www.cambridge.org/core/rss/product/id/EEF1D4438BAB8498B2A647F9DBC47AA7"
+    }
+   ]
+  },
+  {
+   "key": "journal-smr",
+   "name": "Sociological Methods & Research",
+   "group": "signals",
+   "engine_id": "journal-smr",
+   "interval_minutes": 1440,
+   "cloud": "enabled",
+   "reason": "",
+   "feeds": [
+    {
+     "type": "journal_feed",
+     "url": "https://journals.sagepub.com/action/showFeed?ui=0&mi=ehikzz&ai=2b4&jc=smra&type=etoc&feed=rss"
+    }
+   ]
+  },
+  {
+   "key": "openalex-social-sim",
+   "name": "OpenAlex · 跨学科社会模拟论文",
+   "group": "signals",
+   "engine_id": "openalex-social-sim",
+   "interval_minutes": 1440,
+   "cloud": "needs_key",
+   "reason": "openalex_works 需要专用密钥，当前未配置，单列跳过",
+   "feeds": [
+    {
+     "type": "openalex_works",
+     "url": "https://api.openalex.org/works"
+    },
+    {
+     "type": "openalex_works",
+     "url": "https://api.openalex.org/works"
+    },
+    {
+     "type": "openalex_works",
+     "url": "https://api.openalex.org/works"
+    },
+    {
+     "type": "openalex_works",
+     "url": "https://api.openalex.org/works"
+    },
+    {
+     "type": "openalex_works",
+     "url": "https://api.openalex.org/works"
+    }
+   ]
+  }
+ ],
+ "aihot_native": [
+  {
+   "id": "x-joon-sung-park",
+   "name": "X：Joon Sung Park (@joon_s_pk)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-percy-liang",
+   "name": "X：Percy Liang (@percyliang)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-michael-bernstein",
+   "name": "X：Michael Bernstein (@msbernst)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-eric-zelikman",
+   "name": "X：Eric Zelikman (@ericzelikman)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-yuchen-he",
+   "name": "X：Yuchen He (@YuchenHe07)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-noah-goodman",
+   "name": "X：Noah Goodman (@noahdgoodman)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-alexis-ross",
+   "name": "X：Alexis Ross (@alexisjross)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-diyi-yang",
+   "name": "X：Diyi Yang (@Diyi_Yang)",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-cam-fink",
+   "name": "X：Cam Fink (@seekingtau)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-john-kessler",
+   "name": "X：John Kessler (@john_k)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-xiaomin-li",
+   "name": "X：Xiaomin Li (@XiaominLi98)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-yuexing-hao",
+   "name": "X：Yuexing Hao (@YuexingHao)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-zuxin-liu",
+   "name": "X：Zuxin Liu (@LiuZuxin)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-andrew-wesel",
+   "name": "X：Andrew Wesel (@wesel0)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-mihika-kapoor",
+   "name": "X：Mihika Kapoor (@mihikapoor)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-tiffany-ding",
+   "name": "X：Tiffany Ding (@tifding)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "artificial-societies",
+   "name": "Artificial Societies",
+   "kind": "web_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "electric-twin",
+   "name": "Electric Twin",
+   "kind": "web_list",
+   "interval_minutes": 360,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "symar",
+   "name": "SYMAR",
+   "kind": "rss",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "synthetic-users",
+   "name": "Synthetic Users",
+   "kind": "web_list",
+   "interval_minutes": 360,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "camel-oasis",
+   "name": "CAMEL-AI · OASIS",
+   "kind": "web_list",
+   "interval_minutes": 360,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "activitysim-abm",
+   "name": "ActivitySim · 出行行为建模联盟",
+   "kind": "web_list",
+   "interval_minutes": 360,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "uw-microsoft-personagen",
+   "name": "华盛顿大学 / 微软亚洲研究院 · PersonaGen",
+   "kind": "json_list",
+   "interval_minutes": 360,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "mirofish",
+   "name": "MiroFish · 正式版本",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "atypica-research",
+   "name": "Atypica · 中文研究",
+   "kind": "web_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "measuringu-synthetic",
+   "name": "MeasuringU · 模拟用户验证",
+   "kind": "rss",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "resonate-synthetic",
+   "name": "Resonate · 合成受众",
+   "kind": "rss",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "zenodo-simulation-replication",
+   "name": "Zenodo · 社会模拟复现材料",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-consumer-social-sim",
+   "name": "小红书 · 消费端社会模拟",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-social-world-model",
+   "name": "小红书 · 社会模拟链接",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-liangjin-ai",
+   "name": "小红书 · 两斤AI (@两斤AI)",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-dier-wuzhong-biji",
+   "name": "小红书 · 第二物种笔记 (@第二物种笔记)",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-yanzhi-ai-biji",
+   "name": "小红书 · 言之AI笔记 (@言之AI笔记)",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-zhenzhi-haojian",
+   "name": "小红书 · 真知浩见",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-atypica-ai",
+   "name": "小红书 · atypica.AI",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-restudy-ai",
+   "name": "小红书 · RestudyAI数字孪生调研",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-matraix",
+   "name": "小红书 · MatrAIx",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-ruc-ai-engine",
+   "name": "小红书 · RUC AI Engine Lab",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "xhs-tsinghua-fib",
+   "name": "小红书 · 清华 FIB Lab",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "jike-web3nomad",
+   "name": "即刻 · web3nomad.eth",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "jike-huangshaoxia",
+   "name": "即刻 · 黄少侠",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "jike-archive",
+   "name": "即刻 · 专项历史",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "bilibili-linyi-lyi",
+   "name": "B站 · 林亦LYi (@林亦LYi)",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "bilibili-khazix",
+   "name": "B站 · 数字生命卡兹克 (@数字生命卡兹克)",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-khazix",
+   "name": "X：数字生命卡兹克 (@Khazix0918)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-rohan-paul",
+   "name": "X：Rohan Paul (@rohanpaul_ai)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-societies-ai",
+   "name": "X：Artificial Societies (@societies_ai)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-dharakyu",
+   "name": "X：Dhara Yu (@dharakyu)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-ayush-chopra",
+   "name": "X：Ayush Chopra (@ayushchopra96)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-john-horton",
+   "name": "X：John Horton (@johnjhorton)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-expected-parrot",
+   "name": "X：Expected Parrot (@ExpectedParrot)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-socialsim-arena",
+   "name": "X：Social Simulation Arena (@socialsimarena)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-valerio-capraro",
+   "name": "X：Valerio Capraro (@ValerioCapraro)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-stanford-hai",
+   "name": "X：Stanford HAI (@StanfordHAI)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-yecun",
+   "name": "X：Yann LeCun (@ylecun)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-openai",
+   "name": "X：OpenAI (@OpenAI)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-anthropic",
+   "name": "X：Anthropic (@AnthropicAI)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-dair-ai",
+   "name": "X：DAIR.AI (@dair_ai)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-robb-willer",
+   "name": "X：Robb Willer (@RobbWiller)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-carrie-cai",
+   "name": "X：Carrie Cai (@carriejcai)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-meredith-morris",
+   "name": "X：Meredith Ringel Morris (@merrierm)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-carolyn-zou",
+   "name": "X：Carolyn Zou (@cqzou)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "outset-blog",
+   "name": "Outset · AI 访谈案例",
+   "kind": "web_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "quantilope-news",
+   "name": "quantilope · 公司动态",
+   "kind": "rss",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "hf-social-simulation",
+   "name": "Hugging Face · social-simulation 标签",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-shengguang-wu",
+   "name": "X：Shengguang Wu (@ShengguangWu)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "osf-socarxiv",
+   "name": "OSF SocArXiv · 社会科学预印本",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "public-social-research-discovery",
+   "name": "公网发现 · 社会模拟与 AI 社会科学",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-social-sim-discovery",
+   "name": "X · 社会模拟关键词发现",
+   "kind": "external",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-atypica",
+   "name": "X：Atypica (@atypica_ai)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-jacy-anthis",
+   "name": "X：Jacy Reese Anthis (@JacyAnthis)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-guohao-li",
+   "name": "X：Guohao Li (@guohao_li)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-chris-bail",
+   "name": "X：Chris Bail (@chris_bail)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-maarten-sap",
+   "name": "X：Maarten Sap (@MaartenSap)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "x-xuhui-zhou",
+   "name": "X：Xuhui Zhou (@nlpxuhui)",
+   "kind": "external",
+   "interval_minutes": 120,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "osf-psyarxiv",
+   "name": "OSF PsyArXiv · 心理学预印本",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  },
+  {
+   "id": "osf-metaarxiv",
+   "name": "OSF MetaArXiv · 元研究预印本",
+   "kind": "json_list",
+   "interval_minutes": 1440,
+   "note": "AIHOT 原生源，不由本仓库采集"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+# main 分支只放代码；加密归档在 df-input 分支，查看时单独 checkout。
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.local
+data/
+output/
+logs/
+preview/
+run/
+state/
+batches/
+.DS_Store
+run*/

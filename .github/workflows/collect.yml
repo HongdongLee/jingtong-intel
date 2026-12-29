@@ -1,0 +1,255 @@
+name: 境瞳雷达 · 云端采集
+
+# 分工和 DF-Rank 一样：
+# collect 只读私库，把一轮增量密封后交出去；
+# archive 是唯一有写权限的 job，只接收校验过的密封文件；
+# preview 产出私有预览（不发布到任何公开站点）。
+#
+# 私库不开 Pages。公开站是另一个仓库、另一套部署密钥，本工作流不碰。
+
+on:
+  schedule:
+    # UTC 每 4 小时 17 分，对应北京 08:17 / 12:17 / 16:17 / 20:17 / 00:17 / 04:17。
+    # 与 DF-Rank 共用 2000 分钟/月的免费额度，3 小时会把总量顶到 1950 左右，所以定 4 小时。
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      preview_only:
+        description: "只恢复归档并出预览，不抓取（排查用）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: jingtong-collect
+  cancel-in-progress: false
+
+env:
+  JINGTONG_CLOUD: "1"
+  PYTHONUNBUFFERED: "1"
+  JTG_ARCHIVE_KEY: ${{ secrets.JTG_ARCHIVE_KEY }}
+
+jobs:
+  collect:
+    name: 采集并密封增量
+    # 只在自己的私库、main 分支、仓库所有者手动或定时触发时才跑。
+    if: >-
+      github.repository == 'HongdongLee/jingtong-intel'
+      && github.event.repository.private
+      && github.ref == 'refs/heads/main'
+      && (github.event_name != 'workflow_dispatch' || github.actor == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    outputs:
+      delta: ${{ steps.package.outputs.delta }}
+      new_count: ${{ steps.package.outputs.new_count }}
+      unrated_total: ${{ steps.package.outputs.unrated_total }}
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip check
+
+      - name: 回归测试
+        run: python -m unittest discover -s tests -v
+
+      - name: 恢复加密归档
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads \
+               "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" df-input >/dev/null 2>&1; then
+            git clone --depth=1 --branch df-input \
+              "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" sealed-input
+            git -C sealed-input rev-parse HEAD > sealed-input/.base
+            echo "已恢复 df-input@$(cat sealed-input/.base)"
+            rm -f sealed-input/.base
+          else
+            mkdir -p sealed-input
+            echo "首轮：df-input 还不存在，从空归档开始"
+          fi
+          python cloud/run.py verify --repo sealed-input
+
+      - name: 算到期源
+        id: plan
+        run: |
+          set -euo pipefail
+          python cloud/run.py plan --repo sealed-input --work run
+          python - <<'PY'
+          import json
+          plan = json.load(open("run/plan.json"))
+          print(f"::notice::到期 {len(plan['due'])} 源，未到期 {len(plan['waiting'])} 源，跳过 {len(plan['skipped'])} 源")
+          with open("run/due.flag", "w") as f:
+              f.write("yes" if plan["due"] else "no")
+          PY
+          echo "due=$(cat run/due.flag)" >> "$GITHUB_OUTPUT"
+
+      - name: 抓取到期源
+        if: steps.plan.outputs.due == 'yes' && inputs.preview_only != true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python cloud/run.py fetch --repo sealed-input --work run
+          python - <<'PY'
+          import json
+          raw = json.load(open("run/raw.json"))
+          ps = raw["per_source"]
+          ok = sum(1 for v in ps.values() if v["status"] == "ok")
+          empty = sum(1 for v in ps.values() if v["status"] == "empty")
+          bad = sum(1 for v in ps.values() if v["status"] == "failed")
+          print(f"::notice::采集完成：{raw['feeds_attempted']} 个入口，{len(raw['items'])} 条候选；成功 {ok} / 零新增 {empty} / 失败 {bad}")
+          for key, v in ps.items():
+              for e in v.get("errors", []):
+                  print(f"::warning::{key} 失败 [{e['kind']}] {e['detail'][:160]}")
+          PY
+
+      - name: 去重并写加密批次
+        id: package
+        if: steps.plan.outputs.due == 'yes' && inputs.preview_only != true
+        run: |
+          set -euo pipefail
+          python cloud/run.py package --repo sealed-input --work run
+          python - <<'PY'
+          import json, os
+          s = json.load(open("run/summary.json"))
+          print(f"::notice::新增 {s['added']} / 更新 {s['updated']} / 同稿 {s['unchanged']} / 拒收 {s['rejected']}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"delta={'yes' if s['changed'] else 'no'}\n")
+              f.write(f"new_count={s['added']}\n")
+              f.write(f"unrated_total={s['totals']['by_status'].get('unrated', 0)}\n")
+          PY
+
+      - name: 上传私有预览工件
+        if: always() && steps.plan.outputs.due == 'yes'
+        run: |
+          set -euo pipefail
+          python cloud/run.py preview --repo sealed-input --work run --out run/preview || true
+
+      - name: 保存预览与运行报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingtong-private-preview
+          path: |
+            run/preview/
+            run/summary.json
+            run/plan.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: 只上传密封增量
+        if: steps.package.outputs.delta == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sealed-delta
+          path: |
+            sealed-input/batches/
+            sealed-input/state/
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: 清理明文
+        if: always()
+        run: |
+          rm -rf run sealed-input || true
+          echo "本轮明文中间产物已删除"
+
+  archive:
+    name: 归档密封增量
+    needs: collect
+    if: needs.collect.outputs.delta == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: 检出归档分支
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --branch df-input \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" sealed-input
+          echo "base=$(git -C sealed-input rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: 取回密封增量
+        uses: actions/download-artifact@v4
+        with:
+          name: sealed-delta
+          path: sealed-input
+
+      - name: 校验并快进推送
+        run: |
+          set -euo pipefail
+          cd sealed-input
+          test "$(git rev-parse HEAD)" = "$base"
+
+          # 不跟随符号链接
+          if find . -type l | grep -q .; then
+            echo "::error::归档目录出现符号链接，已停止"; find . -type l; exit 1
+          fi
+
+          # 路径与大小逐项校验
+          python - <<'PY'
+          import re, sys, pathlib
+          rx = re.compile(r"^batches/20\d\d-(0[1-9]|1[0-2])/[0-9a-f]{32}\.df$")
+          bad = []
+          for p in pathlib.Path("batches").rglob("*"):
+              if p.is_dir():
+                  continue
+              rel = str(p).replace("\\", "/")
+              if p.suffix != ".df" or not rx.match(rel):
+                  bad.append(f"路径不合规 {rel}")
+                  continue
+              size = p.stat().st_size
+              if not (28 < size < 26_000_000):
+                  bad.append(f"大小异常 {rel} {size}B")
+          for name in ("state/state.df", "state/inventory.df"):
+              if not pathlib.Path(name).exists():
+                  bad.append(f"缺少 {name}")
+          if bad:
+              print("\n".join(f"::error::{b}" for b in bad)); sys.exit(1)
+          print("归档校验通过")
+          PY
+
+          python ../cloud/run.py verify --repo . || exit 1
+
+          git config user.name "jingtong-collector"
+          git config user.email "collector@users.noreply.github.com"
+          git add -- batches state
+          if git diff --cached --quiet; then
+            echo "没有变化，不产生提交"
+            exit 0
+          fi
+          git commit -m "chore(archive): 云端采集增量 ${{ github.run_id }}（新增 ${{ needs.collect.outputs.new_count }} 条）"
+          # 只允许快进；有人同时写入就停下
+          git push origin HEAD:df-input --quiet
+
+  note:
+    name: 汇报
+    needs: [collect]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: 打印本轮结论
+        run: |
+          echo "采集：新增 ${{ needs.collect.outputs.new_count }} 条，台账未评选 ${{ needs.collect.outputs.unrated_total }} 条"
+          echo "增量：${{ needs.collect.outputs.delta }}"
+          if [ "${{ needs.collect.result }}" != "success" ]; then
+            echo "::error::采集 job 未成功，线上（若有）保持上一版不变"
+          fi

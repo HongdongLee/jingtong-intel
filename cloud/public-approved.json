@@ -1,0 +1,14 @@
+{
+ "$comment": "公开白名单。只有列在这里的信源能进公开站；新增来源默认不进。",
+ "sources": [
+  "arxiv",
+  "journal-jasss",
+  "openreview-social-sim",
+  "microsoft-tinytroupe",
+  "expectedparrot-edsl",
+  "nvidia-user-simulation",
+  "humansand",
+  "simile"
+ ],
+ "approved_at": "2026-12-29"
+}

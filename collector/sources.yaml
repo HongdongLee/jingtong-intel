@@ -1,0 +1,1932 @@
+# 境瞳竞品情报系统 · 信源配置
+# 机构和论文抓取方式：sitemap / atom / json / page / github / ashby
+#   sitemap: 解析 sitemap.xml 的 <loc>，按 include/exclude 过滤，按 lastmod 判新旧
+#   competitor_details: sitemap 提供链接，竞品文章的标题、正文和首发日取自详情页
+#   atom:    解析 Atom/RSS XML，取 <entry>/<item> 的 title/link/updated
+#   json:    解析 JSON（AIHOT 用），按 jq 风格的点路径取值
+#   page:    只抓页面 <title> + 纯文本 hash，靠内容变化发现更新（兜底，噪音大）
+#   github:  REST API 的正式发布或功能提交，保留正文和时间
+#   ashby:   公司公开招聘板，按岗位链接和首次盘点过滤
+#   discovery: 本机待核实线索，运行 collect.py --discovery 单独查看
+# 加入采集可复用对应格式，推送到 AIHOT 还需登记 SOURCE_MAP。
+
+meta:
+  owner: 境瞳科技 renlab.ai
+  lookback_days: 7          # 只看最近 N 天的更新；0 = 不限
+  request_timeout: 15
+  user_agent: "jingtong-intel/0.1 (org-internal research; contact: lihaodong)"
+
+competitors:
+  # ---------- 商业竞品（海外） ----------
+  - id: humansand
+    name: "humans&"
+    site: https://humansand.ai/
+    note: "语音转写 r humans；产品 Boba，social simulation。官网博客 + Ashby 招聘（board humans-and）。"
+    feeds:
+      - type: competitor_details
+        url: https://humansand.ai/sitemap.xml
+        include: ["/blog/"]
+        listing_url: https://humansand.ai/blogs/
+      - type: ashby
+        url: https://api.ashbyhq.com/posting-api/job-board/humans-and
+        title_keywords: ["staff", "engineer", "research", "product", "design", "simulation", "deployment", "synthetic", "evaluation", "operations", "marketing", "sales", "intern", "account executive", "alliance", "partnership", "customer success", "gtm"]
+
+  - id: simile
+    name: Simile
+    site: https://www.simile.com/
+    note: "Series B；social simulation / synthetic data"
+    feeds:
+      - type: commercial_feed
+        url: https://www.simile.com/blog
+        article_path: /blog/[^/]+/?
+        body_scope: article
+        body_max_chars: 20000
+      - type: ashby
+        url: https://api.ashbyhq.com/posting-api/job-board/simile
+        title_keywords: ["deployment", "evaluation", "validation", "simulation", "prediction", "synthetic data", "applied research", "customer trust", "data product", "alliance", "partnership", "account executive", "sales", "customer success"]
+
+  - id: matraix
+    name: matraix
+    site: https://matraix.ai/
+    note: "MatrAIx 研究文章；标题、正文和首次发布日取自文章页。"
+    feeds:
+      - type: matraix_research
+        url: https://matraix.ai/sitemap.xml
+        include: ["/research/"]
+        exclude: []
+
+  - id: aaru
+    name: aaru
+    site: https://aaru.com/
+    note: "population simulation，营销/品牌场景，与境瞳最直接对标"
+    feeds:
+      - type: competitor_details
+        url: https://aaru.com/sitemap.xml
+        include: ["/publications/", "/case-studies/"]
+        exclude: []
+      - type: ashby
+        url: https://api.ashbyhq.com/posting-api/job-board/aaru
+        title_keywords: ["deployment", "simulation", "prediction", "evaluation", "validation", "data acquisition", "research engineer", "product manager", "account executive", "alliance", "partnership", "marketing", "sales", "gtm", "customer success"]
+
+  # ---------- 学术对标（国内高校） ----------
+  - id: tsinghua_fib
+    name: "清华 FIB Lab · AgentSociety"
+    site: https://agentsociety2.fiblab.net/
+    note: "李勇团队；跟踪 AgentSociety 正式发布"
+    feeds:
+      - type: github
+        activity: releases
+        url: https://api.github.com/repos/tsinghua-fib-lab/AgentSociety/releases?per_page=30
+      - type: atom
+        required_authors: ["Jinghua Piao"]
+        url: "https://export.arxiv.org/api/query?search_query=au:%22Piao%2C+Jinghua%22+AND+%28abs:%22AgentSociety%22+OR+ti:%22social+simulation%22+OR+ti:%22social+simulator%22+OR+ti:%22social+world+model%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+
+  - id: fudan_disc
+    name: "复旦 DISC · SocioVerse"
+    site: https://socioverse.fudan-disc.com/docs/about/
+    note: "复旦大学与上海创智学院合作项目；跟踪 SocioVerse2 正式发布"
+    feeds:
+      - type: github
+        activity: releases
+        url: https://api.github.com/repos/sii-research/SocioVerse2/releases?per_page=30
+      - type: atom
+        required_authors: ["Zhongyu Wei"]
+        url: "https://export.arxiv.org/api/query?search_query=au:%22Wei%2C+Zhongyu%22+AND+%28abs:%22SocioVerse%22+OR+ti:%22social+simulation%22+OR+ti:%22social+simulator%22+OR+ti:%22social+world+model%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+
+  - id: ruc_yulan
+    name: "人大高瓴 · 玉兰万象 OneSim"
+    site: https://www.yulan-onesim.cn/
+    note: "跟踪 OneSim 主分支功能提交及团队社会模拟论文"
+    feeds:
+      - type: github
+        activity: commits
+        project: YuLan-OneSim
+        url: https://api.github.com/repos/RUC-GSAI/YuLan-OneSim/commits?path=src&per_page=30
+      - type: atom
+        required_authors: ["Heyang Gao", "Xu Chen"]
+        url: "https://export.arxiv.org/api/query?search_query=au:%22Gao%2C+Heyang%22+AND+au:%22Chen%2C+Xu%22+AND+%28ti:%22YuLan-OneSim%22+OR+abs:%22YuLan-OneSim%22+OR+ti:%22social+simulation%22+OR+ti:%22social+simulator%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+
+  # ---------- 通用 AI 风向（不是竞品，作趋势哨兵） ----------
+  - id: stanford_town
+    name: "Stanford Generative Agents（斯坦福小镇）"
+    site: https://arxiv.org/abs/2304.03442
+    note: "概念源头（Park et al. 2023），非活跃竞品；原项目页已下线。不单列抓取，其后续研究由下方 arXiv 通用查询覆盖。"
+    feeds: []
+
+  # 商业调研、合成消费者与相邻市场
+  - id: imario
+    name: iMario
+    site: https://imario.ai/
+    note: 合成人群调研。跟踪带日期的文档功能更新、中文官网产品文章及具名客户案例。
+    feeds:
+      - type: imario_changelog
+        url: https://imario.ai/zh/docs/resources/changelog
+      - type: imario_blog
+        url: https://imario.ai/zh/blog
+  - id: dongfeng-procurement
+    name: 东风汽车采购招投标平台
+    site: https://etp.dfmc.com.cn/
+    note: 跟踪供应商招募和交易公示中的车型与品牌调研、产品定义和上市前验证。
+    feeds:
+      - type: dongfeng_feed
+        url: https://etp.dfmc.com.cn/
+  - id: fairgen
+    name: Fairgen
+    site: https://fairgen.ai/
+    note: 用调查数据生成合成样本，覆盖小人群细分市场；跟踪增样和数字孪生验证。
+    feeds:
+      - type: commercial_feed
+        url: https://fairgen.ai/blog
+        article_path: /blog/[^/]+/?
+        single_article_time: true
+  - id: fishdog
+    name: FishDog
+    site: https://fish.dog/
+    note: 用合成人群测试产品、创意和媒体内容；跟踪产品实验和验证。
+    feeds:
+      - type: commercial_feed
+        url: https://fish.dog/news
+        article_path: /news/[^/]+/?
+  - id: lakmoos
+    name: Lakmoos AI
+    site: https://lakmoos.com/
+    note: 以 AI 人群面板和交互式人物画像做市场研究；跟踪应用场景与验证。
+    feeds:
+      - type: commercial_feed
+        url: https://lakmoos.com/blog
+        article_path: /blog/[^/]+/?
+        single_article_time: true
+        body_scope: Content
+  - id: marketrix
+    name: Marketrix
+    site: https://www.marketrix.ai/
+    note: 以模拟用户验证产品和市场假设；跟踪自办刊物 Marketrix Insights。
+    feeds:
+      - type: commercial_feed
+        url: https://marketrix.substack.com/feed
+  - id: listen-labs
+    name: Listen Labs
+    site: https://listenlabs.com/
+    note: "AI 主导的用户访谈平台，2026-09 宣布加入 Salesforce；跟踪产品发布、方法验证与收购后动态。案例页无发布日期，不采。"
+    feeds:
+      - type: commercial_feed
+        url: https://listenlabs.com/blog
+        article_path: /blog/[^/]+/?
+      - type: journal_feed
+        publisher_host: www.youtube.com
+        path_prefixes: ["/watch", "/shorts/"]
+        url: https://www.youtube.com/feeds/videos.xml?channel_id=UC-3a4KaoUH9edies77-8jzQ
+  - id: evidenza
+    name: Evidenza
+    site: https://www.evidenza.ai/
+    note: "合成受众市场研究；跟踪研究文章与合成调研经济性验证。页面无机器可读日期，取正文署名行可见日期。"
+    feeds:
+      - type: commercial_feed
+        url: https://www.evidenza.ai/research
+        article_path: /research/[^/]+/?
+        visible_date_regex: '(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}'
+        visible_date_format: "%B %d, %Y"
+  - id: proof-of-human
+    name: Proof of Human（原 Roundtable）
+    site: https://poh.org/
+    note: "行为生物识别人机验证（YC，普林斯顿认知科学团队），旗舰场景为调研数据质量；跟踪 bot 检测方法、基准与行业对比。"
+    feeds:
+      - type: commercial_feed
+        url: https://poh.org/blog
+        article_path: /blog/[^/]+/?
+  - id: trooly
+    name: Trooly
+    site: https://www.trooly.ai/zh-cn
+    note: 相邻赛道。AI 主持真人访谈；跟踪官方中文用户研究报告。
+    feeds:
+      - type: commercial_feed
+        url: https://www.trooly.ai/zh-cn/report
+        article_path: /zh-cn/report/[^/]+/?
+        body_scope: section
+  - id: yabble
+    name: Yabble（YouGov）
+    site: https://www.yabble.com/
+    note: YouGov 旗下的生成式市场研究平台，跟踪虚拟受众、AI 人物画像与案例。
+    feeds:
+      - type: commercial_feed
+        url: https://www.yabble.com/blog/rss.xml
+        keywords_any:
+          - synthetic
+          - virtual audience
+          - ai persona
+  - id: outset-careers
+    name: Outset · 招聘
+    site: https://outset.ai/
+    note: AI 访谈平台 Outset 的公开招聘板（Ashby board outset）。跟踪研究、部署、验证、行业销售、客户成功和渠道合作岗位。
+    feeds:
+      - type: ashby
+        url: https://api.ashbyhq.com/posting-api/job-board/outset
+        title_keywords: ["research", "deployment", "forward deployed", "simulation", "synthetic", "evaluation", "validation", "applied", "machine learning", "data scientist", "account executive", "account director", "account manager", "sales", "customer success", "partnership", "marketing", "gtm"]
+  - id: minds
+    name: Minds
+    site: https://getminds.ai/
+    note: 端到端合成定性与定量研究平台，支持复用受众、PRISM 对齐及现实对照测试；同时抓取 press 与 blog，正文作用域取 main。
+    feeds:
+      - type: commercial_feed
+        url: https://getminds.ai/press
+        article_path: /press/[^/]+/?
+        body_scope: main
+      - type: commercial_feed
+        url: https://getminds.ai/blog
+        article_path: /blog/[^/]+/?
+        body_scope: main
+  - id: replism
+    name: Replism
+    site: https://replism.com/
+    note: 主打可审计性与样本透明度的合成受众平台；跟踪行业基准报告与研究博文，正文作用域取 main。
+    feeds:
+      - type: commercial_feed
+        url: https://replism.com/blog
+        article_path: /blog/[^/]+/?
+        body_scope: main
+  - id: ipsos-synthetic
+    name: Ipsos · 合成受众与数字孪生
+    site: https://www.ipsos.com/
+    note: 传统调研巨头与斯坦福合作 Ground-Truth 验证及 PersonaBots；从官网 RSS 按合成受众 / 数字孪生关键词筛选。
+    feeds:
+      - type: journal_feed
+        url: https://www.ipsos.com/en/rss.xml
+        keywords_any:
+          - synthetic
+          - digital twin
+          - personabot
+          - virtual audience
+          - simulated respondent
+          - simulated consumer
+          - silicon sample
+          - ai persona
+          - synthetic data
+  - id: toluna-synthetic
+    name: Toluna · 虚拟人格与 AI 测试
+    site: https://tolunacorporate.com/
+    note: 传统在线面板商，主打千万级虚拟人格与 AI 广告测试；从企业动态 RSS 按虚拟人格 / 合成受众等关键词筛选。
+    feeds:
+      - type: journal_feed
+        url: https://tolunacorporate.com/feed/
+        keywords_any:
+          - synthetic
+          - virtual persona
+          - digital twin
+          - simulated
+          - ai persona
+          - ai-powered
+          - synthetic data
+          - synthetic respondent
+          - synthetic audience
+  - id: outset-youtube
+    name: Outset · 官方 YouTube
+    site: https://www.youtube.com/@OutsetAI
+    note: AI 访谈平台 Outset 官方视频频道 Atom 订阅，跟踪产品发布、功能演示与用户大会动态。
+    feeds:
+      - type: journal_feed
+        publisher_host: www.youtube.com
+        path_prefixes: ["/watch", "/shorts/"]
+        url: https://www.youtube.com/feeds/videos.xml?channel_id=UCas0N_bw7W0htSqRN-fQxGw
+  - id: mizzen
+    name: Mizzen AI 觅深科技
+    site: https://mizzen.top/
+    note: 国内 AI 用户洞察平台，提供 Mizzen Persona 觅深数字用户与 Mizzen Insight AI 访谈；跟踪官网博客与带日期案例。
+    feeds:
+      - type: commercial_feed
+        url: https://mizzen.top/blog
+        article_path: /blog/[^/?]+/?
+        single_article_time: true
+      - type: commercial_feed
+        url: https://mizzen.top/case-studies
+        article_path: /case-studies/[^/?]+/?
+        single_article_time: true
+  - id: bestcem-twinsouls
+    name: 倍市得 · TwinSouls 数字人样本
+    site: https://www.bestcem.com/twinsouls
+    note: 国内 CEM 头部厂商推出的 TwinSouls 数字人样本与 AI 访谈产品；从官网博客严格按合成/数字人样本词表筛选，排除横评与营销日历等 SEO 泛文。
+    feeds:
+      - type: commercial_feed
+        url: https://www.bestcem.com/blog/
+        article_path: /blog/[^/?]+/?
+        body_scope: article
+        exclude_title_keywords:
+          - 怎么选
+          - 怎么看
+          - 哪家好
+          - 厂商横评
+          - 软件横评
+          - 盘点
+          - 营销日历
+        keywords_any:
+          - TwinSouls
+          - 数字人样本
+          - 合成受访者
+          - 合成样本
+          - 虚拟受访者
+          - 模拟受访者
+          - 数字孪生样本
+  - id: deepzero-ai-consumer
+    name: 深演智能 DeepZero · AI消费者与公告
+    site: https://www.deepzero.com/agentic/ai_consumer/
+    note: 港股上市决策 AI 厂商（2723.HK），上线「AI消费者」三智能体模拟调研产品并与 CTR 央视市场研究达成战略合作。官网新闻与报告限定 article 正文加窄词表，港交所公告仅收业绩与消费者研究相关动态，过滤非赛道广告营销公关。
+    feeds:
+      - type: commercial_feed
+        url: https://www.deepzero.com/news/news_center/
+        article_path: /news/news_center/\d+\.html
+        single_article_time: true
+        body_scope: article
+        keywords_any:
+          - AI消费者
+          - AI 消费者
+          - 模拟消费者
+          - 数字消费者
+          - 虚拟人格
+          - 合成受访者
+          - 合成消费者
+          - 合成用户
+          - 合成样本
+          - 概念测试
+          - AI新品创新
+          - AI 新品创新
+          - 央视市场研究
+          - DeepVOC
+      - type: commercial_feed
+        url: https://www.deepzero.com/news/report/
+        article_path: /news/report/\d+\.html
+        single_article_time: true
+        body_scope: article
+        keywords_any:
+          - AI消费者
+          - AI 消费者
+          - 模拟消费者
+          - 数字消费者
+          - 虚拟人格
+          - 合成受访者
+          - 合成消费者
+          - 合成用户
+          - 合成样本
+          - 概念测试
+          - AI新品创新
+          - AI 新品创新
+          - 央视市场研究
+          - DeepVOC
+      - type: hkex_announcements
+        url: https://www1.hkexnews.hk/search/titleSearchServlet.do
+        stock_id: "1000301620"
+        stock_code: "02723.HK"
+        stock_name: 深演智能
+        limit: 50
+        keywords_any:
+          - 業績
+          - 年度報告
+          - 中期報告
+          - AI消費者
+          - AI 消費者
+          - AI消费者
+          - 模擬消費者
+          - 數字消費者
+          - 合成
+          - 市場研究
+          - 市場調研
+          - 消費者洞察
+          - 央視市場研究
+          - CTR
+          - DeepVOC
+          - DeepAgent
+        exclude_title_keywords:
+          - 月報表
+          - 翌日披露
+          - 投票結果
+          - 委任
+          - 辭任
+          - 拆細
+          - 董事會召開
+          - 閒置募集資金
+          - 成份股
+          - 成分股
+          - 章程
+          - 通函
+          - 代表委任
+  - id: qualtrics-synthetic
+    name: Qualtrics · 合成样本与研究代理
+    site: https://www.qualtrics.com/articles/strategy-research/
+    note: 全球体验管理巨头，上线 synthetic panels 与 AI research agents。官网无 RSS，走 commercial_feed 采集策略研究文章（JSON-LD 日期）与新闻稿（可见日期），按合成样本与研究代理词表过滤。
+    feeds:
+      - type: commercial_feed
+        url: https://www.qualtrics.com/articles/strategy-research/
+        article_path: /articles/[^/]+/[^/?#]+/?
+        body_scope: article
+        keywords_any:
+          - synthetic data
+          - synthetic panel
+          - synthetic panels
+          - synthetic research
+          - synthetic respondent
+          - synthetic audience
+          - synthetic consumer
+          - digital twin
+          - simulated respondent
+          - ai research agent
+          - agentic
+      - type: commercial_feed
+        url: https://www.qualtrics.com/news/
+        article_path: /news/[^/?#]+/?
+        body_scope: article
+        visible_date_regex: '(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}'
+        visible_date_format: "%B %d, %Y"
+        keywords_any:
+          - synthetic data
+          - synthetic panel
+          - synthetic panels
+          - synthetic research
+          - synthetic respondent
+          - synthetic audience
+          - synthetic consumer
+          - digital twin
+          - simulated respondent
+          - ai research agent
+          - agentic
+  - id: dynata-synthetic
+    name: Dynata · 合成数据与模拟研究
+    site: https://www.dynata.com/resources/blog/
+    note: 全球在线样本巨头。从官方 WordPress RSS 按合成受访者、生成式模拟与数字孪生词表筛选，过滤常规品牌测量与 NPS 泛文。
+    feeds:
+      - type: journal_feed
+        url: https://www.dynata.com/feed/
+        keywords_any:
+          - synthetic
+          - digital twin
+          - simulated respondent
+          - simulated audience
+          - generative ai simulation
+          - virtual audience
+          - ai persona
+          - silicon sample
+          - ai-moderated
+  - id: cint-synthetic
+    name: Cint · 合成受众与 AI 调研
+    site: https://www.cint.com/blog/
+    note: 全球样本交易与研究技术巨头。从官方 WordPress 全文 RSS 按合成受众、AI 主持调研与智能体消费者词表筛选，禁用裸词 persona 与 bot。
+    feeds:
+      - type: journal_feed
+        url: https://www.cint.com/feed/
+        keywords_any:
+          - synthetic
+          - digital twin
+          - simulated respondent
+          - simulated audience
+          - ai-moderated
+          - ai agent
+          - virtual audience
+          - ai persona
+          - silicon sample
+
+  # 第十三批 · 2026-11-26（竞品与独立方法）
+  - id: gwi-synthetic
+    name: GWI · 合成受众与调研数据
+    site: https://www.gwi.com/
+    note: 基于调查数据构建合成受众；按明确合成研究术语筛选。
+    feeds:
+    - type: commercial_feed
+      url: https://www.gwi.com/blog
+      article_path: /blog/[^/]+/?
+      body_scope: main
+      single_article_time: true
+      keywords_any: &id001
+      - synthetic respondent
+      - synthetic consumer
+      - synthetic audience
+      - synthetic persona
+      - simulated respondent
+      - simulated consumer
+      - simulated audience
+      - synthetic research
+      - synthetic panel
+      - synthetic data
+      - persona intelligence
+      - persona bot
+      - digital twin of a customer
+      - digital consumer
+  - id: personahive
+    name: PersonaHive · 合成样本与验证
+    site: https://personahive.ai/
+    note: 合成面板平台，官网研究日志直接跟踪方法、验证与适用边界。
+    feeds:
+    - type: commercial_feed
+      url: https://personahive.ai/blog
+      article_path: /blog/[^/]+/?
+      body_scope: article
+      single_article_time: true
+  - id: escalent-persona
+    name: Escalent · Persona Intelligence
+    site: https://escalent.co/
+    note: 传统调研机构的合成人格与证据治理；官方新闻按窄词表过滤。
+    feeds:
+    - type: commercial_feed
+      url: https://escalent.co/news/
+      article_path: /news/[^/]+/?
+      body_scope: main
+      single_article_time: true
+      keywords_any: *id001
+      visible_date_regex: (?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}
+
+  # ---- 十七批（2026-11-30）：国内中文媒体与学会补充 ----
+  - id: media-tmtpost
+    name: 钛媒体 · 社会模拟报道
+    site: https://www.tmtpost.com/
+    note: 中文科技媒体网站版 RSS（带日期与摘要）。按社会模拟 / 合成用户 / 竞品名等中文主题词筛选，T2 媒体档。十七批新增；90 天窗口内中文媒体域名组赛道命中约 1 条，作兜底守未来增量。
+    feeds:
+      - type: journal_feed
+        url: https://www.tmtpost.com/feed
+        keywords_any:
+          - 社会模拟
+          - 社会仿真
+          - 生成式智能体
+          - 合成用户
+          - 模拟用户
+          - 合成受访者
+          - 合成人群
+          - 人群仿真
+          - 智能体社会
+          - 社会世界模型
+          - 斯坦福小镇
+          - Simile
+          - Aaru
+          - MatrAIx
+          - humans&
+          - 深演智能
+          - DeepZero
+          - AI消费者
+          - AI 消费者
+          - 数说故事
+          - DataStory
+          - AI数字消费者
+          - AI 数字消费者
+  - id: media-xinzhiyuan
+    name: 新智元 · 社会模拟报道
+    site: https://www.aiera.com.cn/
+    note: 中文 AI 媒体网站版 RSS（带日期与摘要）。按社会模拟 / 合成用户 / 竞品名等中文主题词筛选，T2 媒体档。十七批新增；原站匿名可访问可核验。
+    feeds:
+      - type: journal_feed
+        url: https://www.aiera.com.cn/feed
+        keywords_any:
+          - 社会模拟
+          - 社会仿真
+          - 生成式智能体
+          - 合成用户
+          - 模拟用户
+          - 合成受访者
+          - 合成人群
+          - 人群仿真
+          - 智能体社会
+          - 社会世界模型
+          - 斯坦福小镇
+          - Simile
+          - Aaru
+          - MatrAIx
+          - humans&
+          - 深演智能
+          - DeepZero
+          - AI消费者
+          - AI 消费者
+          - 数说故事
+          - DataStory
+          - AI数字消费者
+          - AI 数字消费者
+  - id: csf-notices
+    name: 中国仿真学会 · 通知通告
+    site: http://www.csf-sim.org.cn/
+    note: 中国仿真学会官网通知通告列表（http 站点，https 证书异常；自定义解析器 csf_notices：列表页取日期与链接，详情页取标题、发布时间与正文）。国内对标 ESSA 的仿真学术共同体，跟踪中国仿真大会、社会仿真 / 社会智能相关专委会年会与征文。量小（约 3 条/月），不做关键词过滤，交下游预筛。
+    feeds:
+      - type: csf_notices
+        url: http://www.csf-sim.org.cn/catalog/114
+
+discovery:
+  - name: GitHub 新建社会模拟仓库
+    feeds:
+      - type: repo_search
+        url: https://api.github.com/search/repositories
+        query: '"social simulation" LLM fork:false'
+      - type: repo_search
+        url: https://api.github.com/search/repositories
+        query: '"social world model" fork:false'
+  - name: The Generalist · 创始人访谈
+    feeds:
+      - type: publisher_rss
+        url: https://www.generalist.com/feed
+        keywords_any: ["Simile AI", "Inside Simile", "CEO of Simile", "Joon Sung Park", "Aaru", "Cam Fink", "Cameron Fink", "Ned Koh", "John Kessler", "MatrAIx", "humans&"]
+  - name: Talks at GS · 创始人访谈
+    feeds:
+      - type: publisher_rss
+        url: https://feeds.megaphone.fm/GLD3069230077
+        keywords_any: ["Simile AI", "CEO of Simile", "Joon Sung Park", "Aaru", "Cam Fink", "Cameron Fink", "Ned Koh", "John Kessler", "MatrAIx", "humans&"]
+  - name: TechCrunch · 竞品融资与合作
+    feeds:
+      - type: publisher_rss
+        url: https://techcrunch.com/feed/?s=Simile
+        keywords_any: ["Simile"]
+        match_title_only: true
+      - type: publisher_rss
+        url: https://techcrunch.com/feed/?s=Aaru
+        keywords_any: ["Aaru"]
+        match_title_only: true
+      - type: publisher_rss
+        url: https://techcrunch.com/feed/?s=Humans%26
+        keywords_any: ["humans&"]
+        match_title_only: true
+      - type: publisher_rss
+        url: https://techcrunch.com/feed/?s=MatrAIx
+        keywords_any: ["MatrAIx"]
+        match_title_only: true
+  - name: OpenReview · 社会模拟投稿
+    feeds:
+      - type: openreview
+        url: https://api2.openreview.net/notes/search
+        query: social simulation
+      - type: openreview
+        url: https://api2.openreview.net/notes/search
+        query: social world model
+  - name: Hugging Face · 模型与数据集
+    feeds:
+      - type: huggingface
+        url: https://huggingface.co/api/datasets
+        query: persona simulation
+      - type: huggingface
+        url: https://huggingface.co/api/datasets
+        query: persona
+        author: MatrAIx2026
+      - type: huggingface
+        url: https://huggingface.co/api/models
+        query: persona
+        author: MatrAIx2026
+  - name: Show HN · 社会模拟项目
+    feeds:
+      - type: show_hn
+        url: https://hn.algolia.com/api/v1/search_by_date
+        query: social simulation
+  - name: Google News · 竞品、合作者与社会科学
+    feeds:
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '"renlab.ai" OR "@jingtonglab" OR "境瞳科技" OR ("RenLab" ("simulation" OR "synthetic respondents" OR "用户调研"))'
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '"Simile AI" OR ("Aaru" (AI OR simulation OR startup OR funding)) OR "MatrAIx" OR "humans&"'
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '"Simile" ("Disney" OR "Greylock" OR "Goldman Sachs")'
+        partner_domains: [thewaltdisneycompany.com, greylock.com, goldmansachs.com]
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '"AI for social science" OR ("computational social science" (LLM OR "generative AI")) OR "agent-based social simulation" OR "synthetic respondents"'
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("Joon Sung Park" OR "Cam Fink" OR "Social Simulation Arena" OR "AgentSociety" OR "SocioVerse" OR "AgentPersonaBench") (benchmark OR research OR partnership OR deployment OR interview)'
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '"社会模拟" OR "社科仿真" OR "硅基样本" OR "合成受访者" OR ("计算社会科学" (智能体 OR 大模型)) OR "境瞳科技"'
+        edition: {hl: zh-CN, gl: CN, ceid: 'CN:zh-Hans'}
+  - name: 行业动向 · 商业投入、客户与方法验证
+    feeds:
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("Aaru" OR "Simile AI" OR "Listen Labs" OR "Atypica AI") (expands OR hiring OR investment OR acquisition OR "tax credits" OR layoffs)'
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("synthetic respondents" OR "synthetic audiences" OR "synthetic consumers" OR "AI focus groups") (pilot OR renewal OR procurement OR agency OR validation OR terminated)'
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("synthetic respondents" OR "synthetic audiences" OR "synthetic consumers" OR "AI focus groups" OR "AI market research") (seed OR funding OR launches OR spinout OR accelerator)'
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("合成受访者" OR "合成样本" OR "数字消费者" OR "人群仿真") (采购 OR 中标 OR 续约 OR 试点 OR 渠道 OR 校准 OR 停用 OR 融资)'
+        edition: {hl: zh-CN, gl: CN, ceid: 'CN:zh-Hans'}
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("合成受访者" OR "合成消费者" OR "数字消费者" OR "社会模拟") (成立 OR 孵化 OR 融资 OR 推出 OR 首发)'
+        edition: {hl: zh-CN, gl: CN, ceid: 'CN:zh-Hans'}
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("上市前验证" OR "消费者概念测试" OR "广告创意前测" OR "包装测试") (招标 OR 中标 OR 征集 OR 比稿 OR 续约)'
+        edition: {hl: zh-CN, gl: CN, ceid: 'CN:zh-Hans'}
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '("consumer concept testing" OR "ad pretesting" OR "packaging research") (tender OR RFP OR commissions OR "awards contract" OR renewal)'
+  - name: 中文社区公开长帖 · 网页索引
+    feeds:
+      - type: public_web_search
+        url: https://www.bing.com/search
+        query: '(site:okjike.com OR site:zhihu.com OR site:mp.weixin.qq.com) ("社会模拟" OR "AI社会科学" OR "计算社会科学" OR "硅基样本" OR "合成受访者")'
+        allowed_hosts: [m.okjike.com, web.okjike.com, zhuanlan.zhihu.com, www.zhihu.com, mp.weixin.qq.com]
+        allowed_paths: ['/originalPosts/', '/originalPost/', '^/p/', '^/question/.+/answer/', '^/s(?:/|$)']
+      - type: public_web_search
+        url: https://www.bing.com/search
+        query: '(site:okjike.com OR site:zhihu.com OR site:mp.weixin.qq.com) ("境瞳" OR "renlab.ai" OR "@jingtonglab" OR "MatrAIx" OR "AgentSociety" OR "SocioVerse" OR "Simile AI" OR "Aaru AI")'
+        allowed_hosts: [m.okjike.com, web.okjike.com, zhuanlan.zhihu.com, www.zhihu.com, mp.weixin.qq.com]
+        allowed_paths: ['/originalPosts/', '/originalPost/', '^/p/', '^/question/.+/answer/', '^/s(?:/|$)']
+  - name: 科技播客 · 创始人访谈
+    feeds:
+      - type: publisher_rss
+        url: https://www.latent.space/feed
+        keywords_any: ["Simile AI", "Joon Sung Park", "Percy Liang", "Michael Bernstein", "Aaru", "Cam Fink", "Cameron Fink", "Ned Koh", "John Kessler", "MatrAIx", "humans&", "Eric Zelikman", "social simulation", "synthetic users"]
+      - type: publisher_rss
+        url: https://feeds.megaphone.fm/nopriors
+        keywords_any: ["Simile AI", "Joon Sung Park", "Percy Liang", "Michael Bernstein", "Aaru", "Cam Fink", "Cameron Fink", "Ned Koh", "John Kessler", "MatrAIx", "humans&", "Eric Zelikman", "social simulation", "synthetic users"]
+      - type: publisher_rss
+        url: https://thetwentyminutevc.libsyn.com/rss
+        keywords_any: ["Simile AI", "Joon Sung Park", "Aaru", "Cam Fink", "Cameron Fink", "Ned Koh", "John Kessler", "MatrAIx", "humans&", "Eric Zelikman", "social simulation", "synthetic users"]
+      - type: publisher_rss
+        url: https://feeds.simplecast.com/JGE3yC0V
+        keywords_any: ["Simile AI", "Joon Sung Park", "Aaru", "Cam Fink", "Cameron Fink", "Ned Koh", "John Kessler", "MatrAIx", "humans&", "Eric Zelikman", "social simulation", "synthetic users"]
+      - type: publisher_rss
+        url: https://www.dwarkesh.com/feed
+        keywords_any: ["Simile AI", "Joon Sung Park", "Percy Liang", "Michael Bernstein", "Aaru", "Cam Fink", "Cameron Fink", "Ned Koh", "John Kessler", "MatrAIx", "humans&", "Eric Zelikman", "social simulation", "synthetic users"]
+  - name: YC Launches · 新公司发布
+    feeds:
+      - type: yc_launches
+        url: https://www.ycombinator.com/launches
+  - name: Product Hunt · 社会模拟产品
+    feeds:
+      - type: publisher_rss
+        url: https://www.producthunt.com/feed
+        keywords_any: ["social simulation", "synthetic users", "synthetic user", "synthetic customers", "synthetic respondents", "synthetic audience", "simulated users", "simulate users", "AI user research", "AI market research", "AI focus group", "population simulation", "social world model", "agent society", "virtual audience", "consumer simulation", "persona simulation"]
+  - name: LessWrong / Alignment Forum · 社会模拟讨论
+    feeds:
+      - type: publisher_rss
+        url: https://www.lesswrong.com/feed.xml
+        keywords_any: ["social simulation", "social world model", "generative agents", "generative agent", "synthetic population", "agent society", "agent societies", "simulated users", "opinion dynamics", "LLM societies", "social simulacra"]
+      - type: publisher_rss
+        url: https://www.alignmentforum.org/feed.xml
+        keywords_any: ["social simulation", "social world model", "generative agents", "generative agent", "synthetic population", "agent society", "agent societies", "simulated users", "opinion dynamics", "LLM societies", "social simulacra"]
+  - name: 机器之心 · 社会模拟检索
+    feeds:
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 社会模拟
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 社会仿真
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 生成式智能体
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 合成用户
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 模拟用户
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 计算社会科学
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 社科仿真
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 深演智能
+      - type: jqzx_search
+        url: https://www.jiqizhixin.com/api/v1/search/base
+        query: 数说故事
+  - name: Google News 中文 · 国内学会·社区·期刊（十七批）
+    feeds:
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '(site:csf-sim.org.cn OR site:cnsim.org.cn OR site:china-simulation.com OR site:ccf.org.cn OR site:conf.ccf.org.cn OR site:hub.baai.ac.cn OR site:swarma.org OR site:pattern.swarma.org OR site:camp.swarma.org) ("社会模拟" OR "社会仿真" OR "合成受访者" OR "硅基样本" OR "社会世界模型" OR "计算社会科学" OR "多智能体仿真")'
+        publisher_domains:
+        - csf-sim.org.cn
+        - cnsim.org.cn
+        - china-simulation.com
+        - ccf.org.cn
+        - conf.ccf.org.cn
+        - hub.baai.ac.cn
+        - swarma.org
+        - pattern.swarma.org
+        - camp.swarma.org
+        edition:
+          hl: zh-CN
+          gl: CN
+          ceid: CN:zh-Hans
+  - name: Google News 中文 · 知乎专栏与 CSDN 技术长文（十七批）
+    feeds:
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '(site:zhuanlan.zhihu.com OR site:zhihu.com OR site:blog.csdn.net OR site:cnblogs.com OR site:juejin.cn) ("社会模拟" OR "社会仿真" OR "合成受访者" OR "硅基样本" OR "社会世界模型" OR "AgentSociety" OR "SocioVerse" OR "社科仿真")'
+        publisher_domains:
+        - zhuanlan.zhihu.com
+        - zhihu.com
+        - blog.csdn.net
+        - cnblogs.com
+        - juejin.cn
+        edition:
+          hl: zh-CN
+          gl: CN
+          ceid: CN:zh-Hans
+  - name: Google News 中文 · 中文科技媒体域名组（十七批）
+    feeds:
+      - type: google_news
+        url: https://news.google.com/rss/search
+        query: '(site:tmtpost.com OR site:huxiu.com OR site:thepaper.cn OR site:36kr.com OR site:zhidx.com OR site:geekpark.net OR site:aiera.com.cn OR site:infoq.cn OR site:sspai.com OR site:pingwest.com) ("社会模拟" OR "社会仿真" OR "合成受访者" OR "硅基样本" OR "社会世界模型" OR "AgentSociety" OR "SocioVerse")'
+        publisher_domains:
+        - tmtpost.com
+        - huxiu.com
+        - thepaper.cn
+        - 36kr.com
+        - m.36kr.com
+        - zhidx.com
+        - m.zhidx.com
+        - geekpark.net
+        - aiera.com.cn
+        - infoq.cn
+        - sspai.com
+        - go-post.sspai.com
+        - pingwest.com
+        edition:
+          hl: zh-CN
+          gl: CN
+          ceid: CN:zh-Hans
+  - name: Crunchbase News · 融资与新产品
+    feeds:
+      - type: publisher_rss
+        url: https://news.crunchbase.com/feed
+        keywords_any: ["synthetic data", "synthetic users", "synthetic respondents", "simulated users", "persona", "social simulation", "AI research", "market research", "consumer insight", "digital twin", "agentic"]
+  - name: InfoQ 中国 · 智能体与仿真
+    feeds:
+      - type: publisher_rss
+        url: https://www.infoq.cn/feed
+        keywords_any: ["社会模拟", "社会仿真", "生成式智能体", "合成用户", "模拟用户", "合成受访者", "智能体社会", "多智能体", "仿真", "深演智能", "DeepZero", "AI消费者", "数说故事", "DataStory", "AI数字消费者", "快决测", "TMIC", "天猫新品创新中心"]
+  - name: 中文创投播客 · 赛道与竞品讨论
+    feeds:
+      - type: publisher_rss
+        url: https://feeds.fireside.fm/sv101/rss
+        keywords_any: ["社会模拟", "社会仿真", "合成用户", "合成受访者", "合成人群", "数字孪生", "社会世界模型", "斯坦福小镇", "Simile", "Aaru", "MatrAIx", "humans&", "Atypica", "MiroFish", "Listen Labs", "境瞳", "深演智能", "DeepZero", "数说故事", "DataStory", "快决测", "TMIC", "天猫新品创新中心"]
+      - type: publisher_rss
+        url: https://feeds.fireside.fm/latetalk/rss
+        keywords_any: ["社会模拟", "社会仿真", "合成用户", "合成受访者", "合成人群", "数字孪生", "社会世界模型", "斯坦福小镇", "Simile", "Aaru", "MatrAIx", "humans&", "Atypica", "MiroFish", "Listen Labs", "境瞳", "深演智能", "DeepZero", "数说故事", "DataStory", "快决测", "TMIC", "天猫新品创新中心"]
+
+  # 第十三至十六批 · 定向原文发现（2026-11-26）
+  - name: 竞品官网补漏 · 国内与调研巨头
+    feeds:
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: site:ctrchina.cn ("数镜" OR "合成样本" OR "数字消费者")
+      title_keywords:
+      - 数镜
+      - 合成样本
+      - 数字消费者
+      partner_domains:
+      - ctrchina.cn
+      publisher_domains:
+      - ctrchina.cn
+      edition:
+        hl: zh-CN
+        gl: CN
+        ceid: CN:zh-Hans
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: (site:delve.ai OR site:kantar.com OR site:nielseniq.com OR site:zappi.io OR site:featurely.ai) ("synthetic respondents" OR "synthetic audiences" OR "synthetic personas" OR "synthetic research")
+      title_keywords:
+      - synthetic market research
+      - synthetic respondent
+      - synthetic audience
+      - synthetic persona
+      - synthetic research
+      - simulated user
+      - digital twins of customer
+      - digital twin of a customer
+      - synthetic consumer
+      - consumer simulation
+      partner_domains:
+      - delve.ai
+      - kantar.com
+      - nielseniq.com
+      - zappi.io
+      - featurely.ai
+      publisher_domains:
+      - delve.ai
+      - kantar.com
+      - nielseniq.com
+      - zappi.io
+      - featurely.ai
+  - name: 资本与合作伙伴 · 一手声明
+    feeds:
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: (site:baincapitalventures.com OR site:indexventures.com OR site:redpoint.com OR site:svangel.com) ("Simile" OR "Aaru" OR "humans&" OR "synthetic audiences" OR "social simulation")
+      title_keywords:
+      - Simile
+      - Aaru
+      - humans&
+      - synthetic audience
+      - social simulation
+      - population simulation
+      - human behavior simulation
+      partner_domains:
+      - baincapitalventures.com
+      - indexventures.com
+      - redpoint.com
+      - svangel.com
+      publisher_domains:
+      - baincapitalventures.com
+      - indexventures.com
+      - redpoint.com
+      - svangel.com
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: (site:accenture.com OR site:unilever.com OR site:thewaltdisneycompany.com OR site:ey.com) ("Aaru" OR "Simile AI" OR "synthetic consumers" OR "synthetic respondents" OR "virtual consumer panel")
+      title_keywords:
+      - Aaru
+      - Simile
+      - synthetic consumer
+      - synthetic respondent
+      - synthetic audience
+      - behavioral simulation
+      - virtual consumer panel
+      - customer simulation
+      partner_domains:
+      - accenture.com
+      - newsroom.accenture.com
+      - unilever.com
+      - thewaltdisneycompany.com
+      - ey.com
+      publisher_domains:
+      - accenture.com
+      - newsroom.accenture.com
+      - unilever.com
+      - thewaltdisneycompany.com
+      - ey.com
+  - name: 方法标准与独立验证 · 机构原文
+    feeds:
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: (site:thearf.org OR site:msi.org OR site:nim.org OR site:mrs.org.uk) ("synthetic respondents" OR "synthetic audiences" OR "synthetic evidence" OR "AI-generated research")
+      title_keywords:
+      - synthetic data
+      - synthetic respondent
+      - synthetic evidence
+      - AI-generated research
+      - synthetic research
+      - synthetic audience
+      partner_domains:
+      - thearf.org
+      - msi.org
+      - nim.org
+      - mrs.org.uk
+      publisher_domains:
+      - thearf.org
+      - msi.org
+      - nim.org
+      - mrs.org.uk
+  - name: 会议与研究团队 · 学术早期信号
+    feeds:
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: (site:digitaleconomy.stanford.edu OR site:hai.stanford.edu OR site:gsb.stanford.edu OR site:microsoft.com/research) ("social simulation" OR "economic simulations" OR "synthetic respondents" OR "user simulator" OR "generative agents")
+      title_keywords:
+      - social simulation
+      - economic simulation
+      - synthetic respondent
+      - user simulator
+      - generative agent
+      - simulated user
+      - human behavior simulation
+      partner_domains:
+      - digitaleconomy.stanford.edu
+      - hai.stanford.edu
+      - gsb.stanford.edu
+      - microsoft.com
+      publisher_domains:
+      - digitaleconomy.stanford.edu
+      - hai.stanford.edu
+      - gsb.stanford.edu
+      - microsoft.com
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: ("AAMAS" OR "IC2S2" OR "ACM CHI" OR "ESOMAR Congress" OR "TMRE") ("social simulation" OR "synthetic respondents" OR "synthetic audiences" OR "generative agents" OR "social world model")
+      title_keywords:
+      - social simulation
+      - synthetic respondent
+      - synthetic audience
+      - generative agent
+      - social world model
+      - synthetic data
+
+  # 第十四至十五批 · 客户采用与治理标准发现（2026-11-26）
+  - name: 客户采用 · 试点与交付
+    feeds:
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: ("synthetic respondents" OR "synthetic audiences" OR "synthetic consumers" OR "digital consumer twins" OR "social simulation") ("case study" OR customer OR client OR deployed OR deployment OR pilot OR renewal OR "repeat purchase")
+      title_keywords:
+      - synthetic respondent
+      - synthetic audience
+      - synthetic consumer
+      - digital consumer
+      - case study
+      - customer
+      - client
+      - deployment
+      - pilot
+      - renewal
+  - name: 治理标准 · 隐私伦理与行业规范
+    feeds:
+    - type: google_news
+      url: https://news.google.com/rss/search
+      query: ("synthetic respondents" OR "AI-generated research" OR "synthetic data") (ESOMAR OR AAPOR OR ISO OR privacy OR ethics OR regulation OR bias)
+      title_keywords:
+      - synthetic respondent
+      - AI-generated research
+      - synthetic data
+      - ESOMAR
+      - AAPOR
+      - ISO 20252
+      - privacy
+      - ethics
+      - regulation
+      partner_domains:
+      - thearf.org
+      - aapor.org
+      - esomar.org
+      - mrs.org.uk
+      - wapor.org
+      - pewresearch.org
+      - nim.org
+      - msi.org
+      - measuringu.com
+      publisher_domains:
+      - thearf.org
+      - aapor.org
+      - esomar.org
+      - mrs.org.uk
+      - wapor.org
+      - pewresearch.org
+      - nim.org
+      - msi.org
+      - measuringu.com
+
+signals:
+  - id: aihot
+    name: AIHOT 全球 AI 风向（组织内部使用，免费）
+    note: "只作泛趋势哨兵；社会模拟赛道覆盖极低，已实测"
+    feeds:
+      - type: json
+        url: https://aihot.news/api/v1/items?mode=all&limit=30
+        fields:
+          title: title
+          url: links.original
+          date: publishedAt
+          summary: summary
+          source: source.name
+        keywords_any: ["social simulation", "society simulation", "social world model", "simulated users", "generative agents", "agent society", "population simulation", "consumer simulation", "social science", "社会模拟", "社会仿真", "人群模拟", "模拟用户", "智能体社会"]
+        # 只认明确的社会模拟/人群仿真信号；泛 "agent"/"social" 太宽会把满屏泛 AI 资讯放进来
+        keywords_title_boost: true
+
+  - id: arxiv
+    name: arXiv 论文（social simulation / LLM society）
+    note: "跟踪社会模拟与社会世界模型论文。保留原有标题检索，补入用户模拟器/硅基抽样/合成受访者查询与 cs.IR/cs.HC/cs.CL 分类 RSS，用题名和摘要核对具体的社会行为、用户模拟与状态变化。"
+    feeds:
+      - type: atom
+        url: "https://export.arxiv.org/api/query?search_query=ti:%22social+simulation%22+OR+ti:%22generative+agents%22+OR+ti:%22social+world+model%22+OR+ti:%22agent+society%22+OR+ti:%22synthetic+population%22+OR+ti:%22computational+social+science%22+OR+ti:%22social+agents%22+OR+ti:%22agent-based+social%22&max_results=30&sortBy=submittedDate&sortOrder=descending"
+      - type: atom
+        require_social_outcome: true
+        url: "https://export.arxiv.org/api/query?search_query=%28ti%3A%22LLM+societies%22+OR+ti%3A%22agent+societies%22+OR+ti%3A%22opinion+dynamics%22+OR+ti%3A%22collective+behavior%22+OR+ti%3A%22social+simulator%22+OR+ti%3A%22agent-based+world+modeling%22%29+AND+%28abs%3A%22language+models%22+OR+abs%3A%22language+model%22+OR+abs%3A%22generative+agents%22%29&max_results=100&sortBy=submittedDate&sortOrder=descending"
+      - type: atom
+        require_social_outcome: true
+        url: "https://export.arxiv.org/api/query?search_query=%28ti%3A%22world+model%22+OR+ti%3A%22world+modeling%22%29+AND+%28abs%3A%22social+interaction%22+OR+abs%3A%22social+dynamics%22+OR+abs%3A%22agent+societies%22+OR+abs%3A%22collective+behavior%22%29&max_results=100&sortBy=submittedDate&sortOrder=descending"
+      - type: atom
+        url: "https://export.arxiv.org/api/query?search_query=%28ti%3A%22user+simulator%22+OR+ti%3A%22user+simulation%22+OR+ti%3A%22simulated+users%22+OR+ti%3A%22silicon+sampling%22+OR+ti%3A%22synthetic+respondents%22+OR+ti%3A%22synthetic+respondent%22+OR+ti%3A%22synthetic+participants%22+OR+ti%3A%22synthetic+users%22%29+AND+%28abs%3A%22language+model%22+OR+abs%3A%22language+models%22+OR+abs%3A%22LLM%22+OR+abs%3A%22agent%22%29&max_results=30&sortBy=submittedDate&sortOrder=descending"
+      # arXiv 官方分类 RSS：API 偶发 429 时的稳定补充入口，按分类抓当日新稿再按主题词筛。
+      # 链接在 arxiv.org，订阅在 rss.arxiv.org，故显式指定 publisher_host。
+      - type: journal_feed
+        publisher_host: arxiv.org
+        url: https://rss.arxiv.org/rss/cs.MA
+        keywords_any: ["social simulation", "agent society", "agent societies", "social agent", "synthetic population", "generative agents", "persona", "opinion dynamics", "collective behavior", "social dynamics", "simulated user", "synthetic respondent", "social world model", "computational social science"]
+      - type: journal_feed
+        publisher_host: arxiv.org
+        url: https://rss.arxiv.org/rss/cs.CY
+        keywords_any: ["social simulation", "agent society", "agent societies", "social agent", "synthetic population", "generative agents", "persona", "opinion dynamics", "collective behavior", "social dynamics", "simulated user", "synthetic respondent", "social world model", "computational social science"]
+      - type: journal_feed
+        publisher_host: arxiv.org
+        url: https://rss.arxiv.org/rss/cs.SI
+        keywords_any: ["social simulation", "agent society", "agent societies", "social agent", "synthetic population", "generative agents", "persona", "opinion dynamics", "collective behavior", "social dynamics", "simulated user", "synthetic respondent", "social world model", "computational social science"]
+      # 平行学科增量分类 RSS（cs.IR 推荐用户模拟器 / cs.HC HCI 合成用户 / cs.CL 角色与群组模拟），禁用裸词 persona。
+      - type: journal_feed
+        publisher_host: arxiv.org
+        url: https://rss.arxiv.org/rss/cs.IR
+        keywords_any: ["social simulation", "agent society", "agent societies", "social agent", "synthetic population", "generative agents", "opinion dynamics", "collective behavior", "social dynamics", "user simulator", "user simulation", "simulated user", "simulated users", "synthetic user", "synthetic users", "synthetic respondent", "synthetic respondents", "synthetic participant", "synthetic participants", "silicon sampling", "silicon sample", "social world model", "computational social science"]
+      - type: journal_feed
+        publisher_host: arxiv.org
+        url: https://rss.arxiv.org/rss/cs.HC
+        keywords_any: ["social simulation", "agent society", "agent societies", "social agent", "synthetic population", "generative agents", "opinion dynamics", "collective behavior", "social dynamics", "user simulator", "user simulation", "simulated user", "simulated users", "synthetic user", "synthetic users", "synthetic respondent", "synthetic respondents", "synthetic participant", "synthetic participants", "silicon sampling", "silicon sample", "social world model", "computational social science"]
+      - type: journal_feed
+        publisher_host: arxiv.org
+        url: https://rss.arxiv.org/rss/cs.CL
+        keywords_any: ["social simulation", "agent society", "agent societies", "social agent", "synthetic population", "generative agents", "opinion dynamics", "collective behavior", "social dynamics", "user simulator", "user simulation", "simulated user", "simulated users", "synthetic user", "synthetic users", "synthetic respondent", "synthetic respondents", "synthetic participant", "synthetic participants", "silicon sampling", "silicon sample", "social world model", "computational social science"]
+
+  # 研究项目、专业出版与调研方法
+  - id: nvidia-user-simulation
+    name: NVIDIA · NeMo User Sim 与 Nemotron-Personas
+    site: https://github.com/NVIDIA-NeMo/UserSim
+    note: 跟踪 NeMo User Sim 正式版本和 NVIDIA 官方 Nemotron-Personas 数据集。分别取版本首发时间、公开仓库创建时间。
+    feeds:
+      - type: github_atom
+        activity: releases
+        project: NeMo User Sim
+        url: https://github.com/NVIDIA-NeMo/UserSim/releases.atom
+      - type: huggingface
+        url: https://huggingface.co/api/datasets
+        author: nvidia
+        query: Nemotron-Personas
+  - id: uiuc-swm-bench
+    name: UIUC U Lab · SWM-Bench
+    site: https://github.com/ulab-uiuc/social-world-model
+    note: 预测市场中群体信念随新闻变化的模型与评测。跟踪模型代码、真实数据文件及核心作者直接相关的论文；只有研究内容有据可核的修订才另计。
+    feeds:
+      - type: github_atom
+        activity: commits
+        project: Social World Model
+        url: https://github.com/ulab-uiuc/social-world-model/commits/main/swm.atom
+        title_keywords: [world model, world_model, forecaster, attribution, attributor, dataset, belief, forecast, training, inference, benchmark, calibration, prediction]
+      - type: swm_dataset
+        url: https://huggingface.co/api/datasets/ulab-ai/swm-bench/commits/main
+      - type: swm_papers
+        url: 'https://export.arxiv.org/api/query?search_query=%28au:%22Yu%2C+Haofei%22+OR+au:%22Zhao%2C+Yining%22+OR+au:%22You%2C+Jiaxuan%22+OR+au:%22Lin%2C+Guanyu%22%29+AND+%28abs:%22SWM-Bench%22+OR+ti:%22social+world+models%22+OR+ti:%22social+world+model%22%29&sortBy=lastUpdatedDate&sortOrder=descending&max_results=100'
+        authors_any: [Haofei Yu, Yining Zhao, Jiaxuan You, Guanyu Lin]
+  - id: deepmind-concordia
+    name: Google DeepMind · Concordia
+    site: https://github.com/google-deepmind/concordia
+    note: 以桌游式主持人将智能体的自然语言行动落实到实体、社会或数字环境，跟踪模拟引擎和问卷实验能力。
+    feeds:
+      - type: github_atom
+        activity: commits
+        project: Concordia
+        url: https://github.com/google-deepmind/concordia/commits/main/concordia.atom
+        title_keywords:
+          - engine
+          - questionnaire
+          - game master
+          - simulation
+          - agent behavior
+          - memory
+  - id: ysocial
+    name: YSocial · 社交网络模拟器
+    site: https://y-not.social/
+    note: 跟踪社交网络仿真实验平台的正式软件版本及群体互动机制。
+    feeds:
+      - type: github_atom
+        activity: releases
+        project: YSocial
+        version_tags_only: true
+        url: https://github.com/YSocialTwin/YSocial/releases.atom
+  - id: mesa-abm
+    name: Mesa · Python 智能体建模社区
+    site: https://mesa.readthedocs.io/
+    note: Python 规则型智能体建模框架。跟踪空间、事件调度和模型数据收集等可复用的实验能力。
+    feeds:
+      - type: github_atom
+        activity: releases
+        project: Mesa
+        url: https://github.com/mesa/mesa/releases.atom
+      - type: github_atom
+        activity: commits
+        project: Mesa
+        url: https://github.com/mesa/mesa/commits/main/mesa.atom
+        title_keywords:
+          - locations
+          - schedule
+          - continuous space
+          - discrete space
+          - grid
+          - agent action
+  - id: deepcog-posim
+    name: 信息工程大学 DeepCogLab · POSIM
+    site: https://deepcoglab.github.io/posim/
+    note: 郑州信息工程大学团队。基于 Social-BDI 认知机制和 Hawkes 点过程模拟社交媒体舆论，跟踪可复现实验的去标识数据与输入网络。
+    feeds:
+      - type: github_atom
+        activity: commits
+        project: POSIM
+        url: https://github.com/DeepCogLab/posim/commits/main/datasets.atom
+        title_keywords:
+          - dataset
+          - simulation input network
+  - id: hust-ai4ss
+    name: 华中科技大学 AI4SS · OpenSim / M²Sim
+    site: https://ai4ss.github.io/OpenSim/
+    note: OpenSim 与 M²Sim 出自同一核心研究团队。跟踪开放人口的传播过程建模，以及耦合群体意见与个体状态的长期社会模拟论文。
+    feeds:
+      - type: atom
+        required_authors:
+          - YunYao Zhang
+          - Zikai Song
+        url: https://export.arxiv.org/api/query?search_query=au:%22Zhang%2C+YunYao%22+AND+au:%22Song%2C+Zikai%22+AND+%28ti:%22social+simulation%22+OR+ti:%22open-population%22%29&max_results=10&sortBy=submittedDate&sortOrder=descending
+  - id: simulacra-econ
+    name: Simulacra Inc. / 东京大学 · EconSimulacra
+    site: https://github.com/SimulacraBusiness/econsimulacra
+    note: 连接消费、出行和社交网络的社会经济数字孪生。以智能体共享的内部状态连接不同社会域，跟踪经济行为与干预实验功能。
+    feeds:
+      - type: github_atom
+        activity: commits
+        project: EconSimulacra
+        url: https://github.com/SimulacraBusiness/econsimulacra/commits/main.atom
+        title_keywords:
+          - intervention
+          - retailer
+          - simulation
+          - consumer
+          - market
+          - agent
+  - id: cogsuite-personas
+    name: 新南威尔士大学 · CogSuite
+    site: https://github.com/sion-w/CogSuite
+    note: 新南威尔士大学与 Aurecon 合作的 NeurIPS 评测与数据集项目。以真人样本检验合成人群能否复现推理表现、人格特质及其关联，跟踪正式代码发布。
+    feeds:
+      - type: github_atom
+        activity: releases
+        project: CogSuite
+        url: https://github.com/sion-w/CogSuite/releases.atom
+  - id: journal-jasss
+    name: Journal of Artificial Societies and Social Simulation
+    site: https://www.jasss.org/JASSS.html
+    note: 社会模拟同行评议期刊，覆盖基于智能体的社会模型、群体行为与模型验证。按期更新，采集期刊官方发表日。
+    feeds:
+      - type: journal_feed
+        url: https://www.jasss.org/JASSS.xml
+        date_only: true
+  - id: comses-model-library
+    name: CoMSES Net Computational Model Library
+    site: https://www.comses.net/codebases/
+    note: 由建模作者发布可复现的社会仿真模型。限定模型发布页与社会行为关键词，实际发布日期以模型页为准。
+    feeds:
+      - type: journal_feed
+        url: https://www.comses.net/feeds/rss/
+        path_prefixes:
+          - /codebases/
+        date_meta: citation_online_date
+        keywords_any:
+          - social simulation
+          - social network
+          - social interaction
+          - social influence
+          - opinion dynamics
+          - social proof
+          - social tipping
+          - social behavior
+          - social behaviour
+          - social ties
+          - shared language
+          - group belonging
+          - social polarization
+          - affective polarization
+          - generative agent
+          - synthetic population
+  - id: journal-computational-social-science
+    name: Journal of Computational Social Science
+    site: https://link.springer.com/journal/42001
+    note: Springer 计算社会科学期刊，按社会模拟、智能体建模、意见动力学与合成人群等主题筛选论文。
+    feeds:
+      - type: journal_feed
+        url: https://link.springer.com/search.rss?facet-journal-id=42001
+        path_prefixes:
+          - /article/
+        abstract_meta: dc.description
+        keywords_any:
+          - agent-based
+          - agent based
+          - multi-agent model
+          - social simulation
+          - opinion dynamics
+          - generative agent
+          - human behavior simulation
+          - human behaviour simulation
+          - synthetic population
+          - synthetic respondent
+          - synthetic participant
+  - id: journal-epj-data-science
+    name: EPJ Data Science
+    site: https://link.springer.com/journal/13688
+    note: 跨学科数据科学期刊的期刊原文，聚焦用语言模型模拟问卷受访者、合成人口、社会模拟和意见动力学的研究。
+    feeds:
+      - type: journal_feed
+        url: https://link.springer.com/search.rss?facet-journal-id=13688
+        path_prefixes:
+          - /article/
+        abstract_meta: dc.description
+        keywords_any:
+          - surveying social-media users
+          - synthetic respondent
+          - synthetic participant
+          - synthetic population
+          - silicon sampling
+          - simulated respondent
+          - social simulation
+          - agent-based model
+          - agent-based simulation
+          - opinion dynamics
+          - generative agent
+  - id: journal-complex-intelligent-systems
+    name: Complex & Intelligent Systems
+    site: https://link.springer.com/journal/40747
+    note: 覆盖计算智能和多智能体系统方法的期刊，限定社会模拟、生成式智能体与合成人群相关论文。
+    feeds:
+      - type: journal_feed
+        url: https://link.springer.com/search.rss?facet-journal-id=40747&query=%22social+simulation%22+OR+%22generative+agents%22+OR+%22synthetic+population%22
+        path_prefixes:
+          - /article/
+        abstract_meta: dc.description
+        keywords_any:
+          - social simulation
+          - generative agent
+          - synthetic population
+          - social world model
+          - simulated respondents
+          - synthetic respondents
+  - id: essa-events
+    name: European Social Simulation Association
+    site: https://essa.eu.org/events/
+    note: 欧洲社会模拟学会官网发布社会模拟年会、节与暑期学校。活动集中在每年少数几个时间点，采集公告首发日。
+    feeds:
+      - type: journal_feed
+        url: https://essa.eu.org/feed/?post_type=event
+        path_prefixes:
+          - /event/
+  - id: csssa-news
+    name: Computational Social Science Society of the Americas
+    site: https://computationalsocialscience.org/
+    note: 美洲计算社会科学学会官方公告，聚焦与社会仿真、智能体建模、仿真方法相关的讲座及活动。
+    feeds:
+      - type: journal_feed
+        url: https://computationalsocialscience.org/feed/
+        keywords_any:
+          - social simulation
+          - agent-based modeling
+          - agent-based modelling
+          - agent-based simulation
+          - complexity-aware policymaking
+          - computational social simulation
+          - synthetic respondent
+          - generative agent
+  - id: pew-survey-methods
+    name: Pew Research Center · 合成民调
+    site: https://www.pewresearch.org/topic/methodological-research/
+    note: 从皮尤研究中心总订阅筛选合成民调、合成受访者和调查样本的验证研究。每日扫描最新 100 条。
+    feeds:
+      - type: journal_feed
+        url: https://www.pewresearch.org/feed/
+        keywords_any:
+          - synthetic respondent
+          - synthetic survey
+          - synthetic poll
+          - synthetic sample
+          - silicon sample
+          - human survey-takers
+  - id: wapor-survey-methods
+    name: WAPOR · 合成样本与民意研究
+    site: https://wapor.org/
+    note: 世界民意研究协会亲历会议报道及方法讨论。只收明确讨论合成受访者、合成民调或合成样本的材料。
+    feeds:
+      - type: journal_feed
+        url: https://wapor.org/feed/
+        keywords_any:
+          - synthetic respondent
+          - synthetic survey
+          - synthetic poll
+          - synthetic sample
+          - silicon sample
+  - id: social-simulation-arena
+    name: Social Simulation Arena
+    site: https://social-simulation-arena.com/
+    note: 以真实群体观测检验社会模拟预测。跟踪 Civiqs 美国选民情绪与密歇根大学消费者信心的正式结算，保留同题预测和沿用上期观测的基线。
+    feeds:
+      - type: arena_results
+        url: https://social-simulation-arena.com/data.json
+  - id: openreview-social-sim
+    name: OpenReview · 社会模拟投稿
+    site: https://openreview.net/
+    note: 投稿即公开的最早信号。精确标题匹配，只收公开 Submission，取首次公开日期（odate）与摘要；查询过宽（count>500）会报错而非静默。
+    feeds:
+      - type: openreview
+        url: https://api2.openreview.net/notes/search
+        query: social simulation
+      - type: openreview
+        url: https://api2.openreview.net/notes/search
+        query: social world model
+      - type: openreview
+        url: https://api2.openreview.net/notes/search
+        query: generative agents
+  - id: ted-procurement
+    name: 欧盟 TED · 调研采购公告
+    site: https://ted.europa.eu/
+    note: 欧洲买方公开采购的调研服务，作为境瞳判断应用场景的对照。采集买方、项目和标段说明、公告类型及已披露金额；跟踪品牌、概念、广告及产品测试的招标与后续授标。
+    feeds:
+      - type: ted_feed
+        url: https://api.ted.europa.eu/v3/notices/search
+  - id: scholar-piaojh
+    name: 朴景华 · 主页动态
+    site: https://piaojh97.github.io/
+    note: 清华 FIB 博后，AgentSociety 主导者。主页 News 按月记录，条目以主页锚点保持身份；月精度按当月1日记录并在正文注明。
+    feeds:
+      - type: home_news
+        url: https://piaojh97.github.io/
+  - id: scholar-fenglixu
+    name: 徐丰力 · 主页动态
+    site: https://fenglixu.github.io/
+    note: 清华 FIB 助理教授，AgentSociety2 与 Nature 综述作者。News 更新较慢，[MM/YYYY] 格式。
+    feeds:
+      - type: home_news
+        url: https://fenglixu.github.io/
+  - id: scholar-xymou
+    name: 牟馨忆 · 主页动态
+    site: https://xymou.github.io/
+    note: 复旦 DISC 博士生，SocioVerse 共同一作、社会模拟综述一作。News 活跃，MM.YYYY 格式，常带论文链接。
+    feeds:
+      - type: home_news
+        url: https://xymou.github.io/
+  - id: scholar-yueshengbin
+    name: 岳圣斌 · 主页动态
+    site: https://yueshengbin.github.io/
+    note: 复旦 DISC 博士生，唯一有 X 的在岸学者（X 另行评估）。News 用 span.date 标注 YYYY.MM。
+    feeds:
+      - type: home_news
+        url: https://yueshengbin.github.io/
+  - id: scholar-diyiyang
+    name: 杨笛一 Diyi Yang · 社会模拟论文
+    site: https://cs.stanford.edu/~diyiy/
+    note: Stanford SALT 实验室负责人、humans& 团队成员。主页无带日期 News，改用 arXiv 署名查询（同国内三校机制），限定社会模拟 / 生成式智能体 / 人类行为模拟主题。
+    feeds:
+      - type: atom
+        required_authors: ["Diyi Yang"]
+        url: "https://export.arxiv.org/api/query?search_query=au:%22Yang%2C+Diyi%22+AND+%28ti:%22social+simulation%22+OR+ti:%22generative+agents%22+OR+abs:%22social+simulation%22+OR+abs:%22generative+agents%22+OR+abs:%22human+behavior+simulation%22+OR+ti:%22social+world+model%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+  - id: media-qbitai
+    name: 量子位 · 社会模拟报道
+    site: https://www.qbitai.com/
+    note: 中文科技媒体网站版 RSS（绕开公众号付费接口）。按社会模拟 / 合成用户 / 竞品名等中文主题词筛选，T2 媒体档；泛 AI 资讯由预筛降噪。
+    feeds:
+      - type: journal_feed
+        url: https://www.qbitai.com/feed
+        keywords_any:
+          - 社会模拟
+          - 社会仿真
+          - 生成式智能体
+          - 合成用户
+          - 模拟用户
+          - 合成受访者
+          - 合成人群
+          - 人群仿真
+          - 智能体社会
+          - 社会世界模型
+          - 斯坦福小镇
+          - Simile
+          - Aaru
+          - MatrAIx
+          - humans&
+          - 深演智能
+          - DeepZero
+          - AI消费者
+          - AI 消费者
+          - 数说故事
+          - DataStory
+          - AI数字消费者
+          - AI 数字消费者
+  - id: media-leiphone
+    name: 雷峰网 · 社会模拟报道
+    site: https://www.leiphone.com/
+    note: 中文科技媒体网站版 RSS（含全文 content:encoded）。按社会模拟 / 合成用户 / 竞品名等中文主题词筛选，T2 媒体档。
+    feeds:
+      - type: journal_feed
+        url: https://www.leiphone.com/feed
+        keywords_any:
+          - 社会模拟
+          - 社会仿真
+          - 生成式智能体
+          - 合成用户
+          - 模拟用户
+          - 合成受访者
+          - 合成人群
+          - 人群仿真
+          - 智能体社会
+          - 社会世界模型
+          - 斯坦福小镇
+          - Simile
+          - Aaru
+          - MatrAIx
+          - humans&
+          - 深演智能
+          - DeepZero
+          - AI消费者
+          - AI 消费者
+          - 数说故事
+          - DataStory
+          - AI数字消费者
+          - AI 数字消费者
+  - id: ccgp-procurement
+    name: 中国政府采购网 · 调研采购公告
+    site: http://www.ccgp.gov.cn/
+    note: 国内买方公开采购的调研服务。标题检索含消费者洞察、概念测试、广告前测等买方用语，明确的合成调研服务可进入预筛。保存检索摘要、买方、类别、公告阶段和原文链接。
+    feeds:
+      - type: ccgp_feed
+        url: http://search.ccgp.gov.cn/bxsearch
+
+  - id: mrweb
+    name: MRWeb · 市场研究行业日更
+    site: https://www.mrweb.com/drno/
+    note: 全球市场研究行业的日更通讯社（Daily Research News Online，2000 年起），报产品发布、人事、融资与行业标准。按合成受访者 / 人格化模拟 / AI 调研等商业措辞筛选；行业通讯社属二手转述，按 T1_5 试点，观察一周命中率后再定档。
+    feeds:
+      - type: mrweb
+        url: https://www.mrweb.com/drno/
+        limit: 24
+        keywords_any:
+          - synthetic respondent
+          - synthetic sample
+          - synthetic data
+          - simulated respondent
+          - virtual respondent
+          - AI respondent
+          - AI-moderated
+          - AI probing
+          - persona intelligence
+          - digital twin
+          - agentic
+          - conversational research
+          - AI interview
+          - AI simulation
+          - simulated audience
+          - simulated consumer
+          - generative AI
+          - LLM
+
+  - id: aisnake-oil
+    name: AI Snake Oil · 合成数据与 AI 论证
+    site: https://www.normaltech.ai/
+    note: Arvind Narayanan 与 Sayash Kapoor 的通讯，重点拆解 AI 能力宣称与合成数据证据。站点已从 aisnakeoil.com 迁至 normaltech.ai，RSS 仍可读，条目链接落在新域。
+    feeds:
+      - type: journal_feed
+        publisher_host: www.normaltech.ai
+        url: https://www.aisnakeoil.com/feed
+        keywords_any:
+          - synthetic data
+          - simulated respondent
+          - simulation
+          - social simulation
+          - synthetic survey
+          - benchmark
+          - evaluation of AI
+
+  - id: one-useful-thing
+    name: One Useful Thing · Ethan Mollick
+    site: https://www.oneusefulthing.org/
+    note: 沃顿教授 Ethan Mollick 的通讯，长期跟踪 AI 在调研、教学与知识工作中的实证效果，适合作为合成受访者外部效度的观点源。
+    feeds:
+      - type: journal_feed
+        url: https://www.oneusefulthing.org/feed
+        keywords_any:
+          - simulation
+          - simulated
+          - synthetic
+          - survey
+          - persona
+          - agentic
+          - experiment
+  - id: newmr
+    name: NewMR · Ray Poynter
+    site: https://newmr.org/
+    note: 市场研究方法论核心评论通讯，重点跟踪合成受访者争议与 AI 调研实践复盘。
+    feeds:
+      - type: journal_feed
+        url: https://newmr.org/feed/
+        keywords_any:
+          - synthetic
+          - digital twin
+          - persona
+          - "ai "
+          - llm
+          - simulated
+          - virtual audience
+          - respondent
+          - generative ai
+          - market research
+  - id: aapor-survey-methods
+    name: AAPOR · 美国民意研究协会
+    site: https://aapor.org/
+    note: 美国民意研究协会官方动态与标准规范，覆盖合成民调、调查误差与 AI 数据伦理。
+    feeds:
+      - type: journal_feed
+        url: https://aapor.org/feed/
+        keywords_any:
+          - synthetic
+          - artificial intelligence
+          - "ai "
+          - llm
+          - large language model
+          - digital twin
+          - simulated
+          - silicon sample
+          - fake data
+          - bot
+          - survey error
+  - id: scholar-tianyipeng
+    name: 彭天翼 Tianyi Peng · 数字孪生论文
+    site: https://tianyipeng.github.io/
+    note: 哥伦比亚大学商学院助理教授，《Digital Twins as Funhouse Mirrors》一作。走 arXiv 署名查询，限定数字孪生与合成受访者主题。
+    feeds:
+      - type: atom
+        required_authors: ["Tianyi Peng"]
+        url: "https://export.arxiv.org/api/query?search_query=au:%22Peng%2C+Tianyi%22+AND+%28abs:%22digital+twin%22+OR+abs:%22digital+twins%22+OR+abs:%22synthetic+respondent%22+OR+abs:%22social+simulation%22+OR+ti:%22persona%22+OR+abs:%22persona+agents%22+OR+abs:%22human+subjects%22%29&max_results=20&sortBy=submittedDate&sortOrder=descending"
+  - id: microsoft-tinytroupe
+    name: Microsoft · TinyTroupe
+    site: https://github.com/microsoft/TinyTroupe
+    note: 微软开源的多智能体消费者人格模拟框架，覆盖焦点小组、广告评估与业务洞察场景。
+    feeds:
+      - type: github_atom
+        activity: releases
+        project: TinyTroupe
+        url: https://github.com/microsoft/TinyTroupe/releases.atom
+      - type: github_atom
+        activity: commits
+        project: TinyTroupe
+        url: https://github.com/microsoft/TinyTroupe/commits/main.atom
+        title_keywords:
+          - persona
+          - agent
+          - simulation
+          - world
+          - market
+          - survey
+          - vision
+          - memory
+          - intervention
+          - grounding
+          - population
+          - experiment
+  - id: expectedparrot-edsl
+    name: Expected Parrot · EDSL
+    site: https://github.com/expectedparrot/edsl
+    note: 开源社会科学与问卷模拟框架 EDSL，跟踪正式发布及问卷、人格与仿真核心提交。
+    feeds:
+      - type: github_atom
+        activity: releases
+        project: EDSL
+        url: https://github.com/expectedparrot/edsl/releases.atom
+      - type: github_atom
+        activity: commits
+        project: EDSL
+        url: https://github.com/expectedparrot/edsl/commits/main.atom
+        title_keywords:
+          - survey
+          - agent
+          - persona
+          - simulation
+          - scenario
+          - question
+          - interview
+          - memory
+          - humanize
+          - model
+  - id: journal-nature-human-behaviour
+    name: Nature Human Behaviour
+    site: https://www.nature.com/nathumbehav/
+    note: 人类行为与社会科学顶刊。跟踪人类行为模拟、合成受访者、硅基抽样及基于智能体的社会实验，按赛道关键词过滤。
+    feeds:
+      - type: journal_feed
+        url: https://www.nature.com/nathumbehav.rss
+        path_prefixes: ["/articles/"]
+        date_only: true
+        keywords_any:
+          - social simulation
+          - agent-based model
+          - agent-based modeling
+          - agent-based modelling
+          - agent-based simulation
+          - multi-agent simulation
+          - generative agent
+          - synthetic population
+          - synthetic respondent
+          - synthetic participant
+          - synthetic sample
+          - synthetic survey
+          - synthetic human
+          - simulated respondent
+          - simulated participant
+          - simulated human
+          - simulated user
+          - user simulator
+          - silicon sample
+          - silicon sampling
+          - digital twin
+          - ai persona
+          - virtual persona
+          - persona simulation
+          - opinion dynamics
+          - social world model
+  - id: journal-nature-computational-science
+    name: Nature Computational Science
+    site: https://www.nature.com/natcomputsci/
+    note: 计算科学顶刊。跟踪复杂社会系统仿真、多智能体人群模拟与社会计算模型，按赛道关键词过滤。
+    feeds:
+      - type: journal_feed
+        url: https://www.nature.com/natcomputsci.rss
+        path_prefixes: ["/articles/"]
+        date_only: true
+        keywords_any:
+          - social simulation
+          - agent-based model
+          - agent-based modeling
+          - agent-based modelling
+          - agent-based simulation
+          - multi-agent simulation
+          - generative agent
+          - synthetic population
+          - synthetic respondent
+          - synthetic participant
+          - synthetic sample
+          - synthetic survey
+          - synthetic human
+          - simulated respondent
+          - simulated participant
+          - simulated human
+          - simulated user
+          - user simulator
+          - silicon sample
+          - silicon sampling
+          - digital twin
+          - ai persona
+          - virtual persona
+          - persona simulation
+          - opinion dynamics
+          - social world model
+  - id: journal-pnas-social-sciences
+    name: PNAS · Social Sciences
+    site: https://www.pnas.org/topic/social-sciences
+    note: 美国国家科学院院刊社会科学学部。跟踪计算社会科学、意见动力学、人工社会及 LLM 模拟人类行为研究，按赛道关键词过滤。
+    feeds:
+      - type: journal_feed
+        url: https://www.pnas.org/rss/Social_Sciences.xml
+        path_prefixes: ["/doi/"]
+        keywords_any:
+          - social simulation
+          - agent-based model
+          - agent-based modeling
+          - agent-based modelling
+          - agent-based simulation
+          - multi-agent simulation
+          - generative agent
+          - synthetic population
+          - synthetic respondent
+          - synthetic participant
+          - synthetic sample
+          - synthetic survey
+          - synthetic human
+          - simulated respondent
+          - simulated participant
+          - simulated human
+          - simulated user
+          - user simulator
+          - silicon sample
+          - silicon sampling
+          - digital twin
+          - ai persona
+          - virtual persona
+          - persona simulation
+          - opinion dynamics
+          - social world model
+  - id: journal-political-analysis
+    name: Political Analysis
+    site: https://www.cambridge.org/core/journals/political-analysis
+    note: 政治学方法论顶刊（硅基抽样开创论文《Out of One, Many》首发期刊）。订阅在 Cambridge Core，条目链接经 dx.doi.org 解析，按赛道关键词过滤。
+    feeds:
+      - type: journal_feed
+        url: https://www.cambridge.org/core/rss/product/id/EEF1D4438BAB8498B2A647F9DBC47AA7
+        publisher_host: dx.doi.org
+        path_prefixes: ["/10.1017/"]
+        date_only: true
+        keywords_any:
+          - social simulation
+          - agent-based model
+          - agent-based modeling
+          - agent-based modelling
+          - agent-based simulation
+          - multi-agent simulation
+          - generative agent
+          - synthetic population
+          - synthetic respondent
+          - synthetic participant
+          - synthetic sample
+          - synthetic survey
+          - synthetic human
+          - simulated respondent
+          - simulated participant
+          - simulated human
+          - simulated user
+          - user simulator
+          - silicon sample
+          - silicon sampling
+          - digital twin
+          - ai persona
+          - virtual persona
+          - persona simulation
+          - opinion dynamics
+          - social world model
+  - id: journal-smr
+    name: Sociological Methods & Research
+    site: https://journals.sagepub.com/home/smr
+    note: 社会学方法顶刊。跟踪合成样本效度、模拟受访者与计算社会调查方法研究，按赛道关键词过滤。
+    feeds:
+      - type: journal_feed
+        url: https://journals.sagepub.com/action/showFeed?ui=0&mi=ehikzz&ai=2b4&jc=smra&type=etoc&feed=rss
+        path_prefixes: ["/doi/"]
+        keywords_any:
+          - social simulation
+          - agent-based model
+          - agent-based modeling
+          - agent-based modelling
+          - agent-based simulation
+          - multi-agent simulation
+          - generative agent
+          - synthetic population
+          - synthetic respondent
+          - synthetic participant
+          - synthetic sample
+          - synthetic survey
+          - synthetic human
+          - simulated respondent
+          - simulated participant
+          - simulated human
+          - simulated user
+          - user simulator
+          - silicon sample
+          - silicon sampling
+          - digital twin
+          - ai persona
+          - virtual persona
+          - persona simulation
+          - opinion dynamics
+          - social world model
+  - id: openalex-social-sim
+    name: OpenAlex · 跨学科社会模拟论文
+    site: https://openalex.org/
+    note: 跨学科开放论文索引（覆盖营销/政治学/社会学/心理学期刊与工作论文，由 AIHOT/.env 的 OPENALEX_API_KEY 驱动）。覆盖合成受访者、智能体社会、人类数字孪生，以及用语言模型做社会科学实验、研究社会规范和政策反应的论文。
+    feeds:
+      - type: openalex_works
+        url: https://api.openalex.org/works
+        limit: 50
+        query: '("synthetic respondents" OR "synthetic respondent" OR "synthetic participants" OR "silicon sampling" OR "silicon sample" OR "synthetic consumers" OR "synthetic audience" OR "simulated respondents")'
+        keywords_any:
+          - synthetic respondent
+          - synthetic participant
+          - silicon sampling
+          - silicon sample
+          - synthetic consumer
+          - synthetic audience
+          - simulated respondent
+        require_any:
+          - language model
+          - llm
+          - gpt
+          - generative ai
+          - chatgpt
+          - ai-generated
+          - artificial intelligence
+      - type: openalex_works
+        url: https://api.openalex.org/works
+        limit: 50
+        query: '("social simulation" OR "social world model" OR "generative agents" OR "agent society" OR "agent societies" OR "synthetic population") AND ("large language model" OR "language models" OR "LLM")'
+        keywords_any:
+          - social simulation
+          - social world model
+          - generative agent
+          - agent society
+          - agent societies
+          - synthetic population
+        require_any:
+          - language model
+          - llm
+      - type: openalex_works
+        url: https://api.openalex.org/works
+        limit: 50
+        query: '("digital twin" OR "digital twins") AND ("survey" OR "consumer" OR "human subjects" OR "market research" OR "public opinion" OR "respondents") AND ("large language model" OR "LLM")'
+        keywords_any:
+          - digital twin
+        require_any:
+          - synthetic respondent
+          - survey response
+          - survey histor
+          - human subject
+          - consumer behavior
+          - consumer preference
+          - market research
+          - public opinion
+          - simulated human
+          - persona
+          - willingness to pay
+          - social simulation
+      - type: openalex_works
+        url: https://api.openalex.org/works
+        limit: 50
+        query: '("computational social science" OR "social science experiments" OR "behavioral experiments" OR "social science research") AND ("language models" OR "LLM agents" OR "generative agents")'
+        keywords_any: ["computational social science", "social science experiment", "behavioral experiment", "social science research"]
+        require_any: ["language model", "llm agent", "generative agent"]
+      - type: openalex_works
+        url: https://api.openalex.org/works
+        limit: 50
+        query: '("opinion dynamics" OR "social norms" OR "collective behavior" OR "policy simulation") AND ("LLM agents" OR "language model agents" OR "generative agents" OR "simulated population")'
+        keywords_any: ["opinion dynamics", "social norm", "collective behavior", "policy simulation"]
+        require_any: ["llm agent", "language model agent", "generative agent", "simulated population", "llm-based agent"]
