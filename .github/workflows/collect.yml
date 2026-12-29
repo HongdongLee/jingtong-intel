@@ -18,6 +18,10 @@ on:
         description: "只恢复归档并出预览，不抓取（排查用）"
         type: boolean
         default: false
+      publish_site:
+        description: "强制从归档重建并发公开站（补发/回滚用；默认只在有新数据时自动发）"
+        type: boolean
+        default: false
       simulate_at:
         description: "验证用：把本轮时间前推成这个 UTC 时间，用来强制到期、检验同稿不重复"
         type: string
@@ -274,9 +278,99 @@ jobs:
           git push origin HEAD:df-input --quiet
           echo "已推送 df-input@$(git rev-parse --short HEAD)"
 
+
+  publish:
+    # 只在真正有新数据、并且归档已经成功落盘之后才发；手动 publish_site 可强制补发。
+    name: 发布公开站
+    needs: [collect, archive]
+    if: >-
+      always()
+      && github.repository == 'HongdongLee/jingtong-intel'
+      && needs.collect.result == 'success'
+      && (needs.archive.result == 'success' || inputs.publish_site == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: jingtong-site
+      cancel-in-progress: false
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 从归档重建（只读，不抓取、不计费）
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --branch df-input \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" sealed-input
+          python cloud/run.py verify --repo sealed-input
+          python -c "
+          import sys, json; sys.path.insert(0, '.')
+          from pathlib import Path
+          from cloud import site
+          r = site.build_site(Path('sealed-input'), Path('/tmp/site-out'))
+          print('::notice::公开站产物 ' + json.dumps(r, ensure_ascii=False))
+          "
+
+      - name: 扫描产物（禁止本机路径、内网地址、私有接口、令牌）
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib, sys
+          bad = []
+          forbid = ["localhost", "127.0.0.1", "0.0.0.0", "file://", "/Users/", "/home/runner",
+                    "api/v1/", "access_token=", "JTG_", "XOXB", "ghp_", "-----BEGIN"]
+          for p in pathlib.Path("/tmp/site-out").rglob("*"):
+              if p.is_file():
+                  t = p.read_text("utf-8", "ignore")
+                  for f in forbid:
+                      if f in t:
+                          bad.append(f"{p} 含 {f}")
+          if bad:
+              print("\n".join(f"::error::{b}" for b in bad)); sys.exit(1)
+          print("产物扫描通过：无本机路径、无内网地址、无私有 API、无令牌")
+          PY
+
+      - name: 用独立部署密钥推送到读者仓
+        env:
+          SITE_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SITE_KEY" > ~/.ssh/site_deploy && chmod 600 ~/.ssh/site_deploy
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/site_deploy -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes"
+          git clone --depth=1 git@github.com:HongdongLee/jingtong-intel-site.git site-repo
+          rsync -a --delete --exclude '.git' /tmp/site-out/ site-repo/
+          cd site-repo
+          git config user.name "jingtong-publisher"
+          git config user.email "publisher@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "::notice::公开产物无变化，不产生提交（不重复发布）"
+            exit 0
+          fi
+          git commit -m "chore(site): 公开动态更新 ${{ github.run_id }}"
+          git push origin main --quiet
+          echo "::notice::已发布 site@$(git rev-parse --short HEAD)"
+
+      - name: 清理
+        if: always()
+        run: rm -rf /tmp/site-out site-repo sealed-input || true
+
   note:
     name: 汇报
-    needs: [collect]
+    needs: [collect, publish]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -285,6 +379,7 @@ jobs:
         run: |
           echo "采集：新增 ${{ needs.collect.outputs.new_count }} 条，台账未评选 ${{ needs.collect.outputs.unrated_total }} 条"
           echo "增量：${{ needs.collect.outputs.delta }}"
+          echo "公开站：${{ needs.publish.result }}"
           if [ "${{ needs.collect.result }}" != "success" ]; then
             echo "::error::采集 job 未成功，线上（若有）保持上一版不变"
           fi
