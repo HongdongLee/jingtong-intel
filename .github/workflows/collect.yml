@@ -57,6 +57,7 @@ jobs:
       delta: ${{ steps.package.outputs.delta }}
       new_count: ${{ steps.package.outputs.new_count }}
       unrated_total: ${{ steps.package.outputs.unrated_total }}
+      enriched: ${{ steps.enrich.outputs.changed }}
     steps:
       - name: 检出源码
         uses: actions/checkout@v4
@@ -149,6 +150,23 @@ jobs:
               f.write(f"unrated_total={s['totals']['by_status'].get('unrated', 0)}\n")
           PY
 
+      - name: 翻译并评分（混元 7B / gpt-4o-mini）
+        id: enrich
+        if: inputs.preview_only != true
+        env:
+          SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+          MODELHUB_API_KEY: ${{ secrets.MODELHUB_API_KEY }}
+        run: |
+          set -euo pipefail
+          python cloud/run.py enrich --repo sealed-input --work run
+          python - <<'PY'
+          import json, os
+          e = json.load(open("run/enrich.json"))
+          print(f"::notice::翻译 {e['translated']} / 评分 {e['scored']} / 失败 {e['failed']} / 待处理 {e['pending']}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"changed={'yes' if e.get('changed') else 'no'}\n")
+          PY
+
       - name: 上传私有预览工件
         if: always() && steps.plan.outputs.due == 'yes'
         run: |
@@ -168,7 +186,7 @@ jobs:
           if-no-files-found: warn
 
       - name: 只上传密封增量
-        if: steps.package.outputs.delta == 'yes'
+        if: steps.package.outputs.delta == 'yes' || steps.enrich.outputs.changed == 'yes'
         uses: actions/upload-artifact@v4
         with:
           name: sealed-delta
@@ -187,7 +205,7 @@ jobs:
   archive:
     name: 归档密封增量
     needs: collect
-    if: needs.collect.outputs.delta == 'yes'
+    if: needs.collect.outputs.delta == 'yes' || needs.collect.outputs.enriched == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -6,6 +6,7 @@
     plan     恢复归档 → 算到期源 → plan.json
     fetch    只采到期源 → raw.json（逐入口记成功/零新增/限流/失败）
     package  去重 → 加密批次 + 回写 state/inventory → summary.json
+    enrich   白名单条目翻译（Hunyuan-MT-7B）+ 评分（gpt-4o-mini）→ 回写加密台账
     preview  出私有预览 HTML 和公开候选清单（候选不自动转公开）
     verify   归档完整性（无软链、路径合规、可解封）
     run      上面四步串一次
@@ -53,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     p_prev = sub.add_parser("preview", help="生成私有预览与公开候选", parents=[common])
     p_prev.add_argument("--out", default=None)
 
+    p_enr = sub.add_parser("enrich", help="翻译并评分白名单条目", parents=[common])
+    p_enr.add_argument("--limit", type=int, default=None)
+
     sub.add_parser("verify", help="校验归档完整性", parents=[common])
 
     p_run = sub.add_parser("run", help="plan + fetch + package (+ preview)", parents=[common])
@@ -86,6 +90,13 @@ def main(argv: list[str] | None = None) -> int:
         out = Path(args.out) if args.out else work / "preview"
         paths = render.render_preview(repo, out)
         print(f"preview: {paths['index']} / {paths['candidates']}")
+        return 0
+
+    if args.cmd == "enrich":
+        from cloud import enrich as enrich_mod
+
+        limit = args.limit if args.limit is not None else enrich_mod.DEFAULT_LIMIT
+        enrich_mod.enrich(repo, work / "enrich.json", limit=limit)
         return 0
 
     if args.cmd == "verify":

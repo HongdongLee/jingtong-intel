@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from cloud import archive, pipeline, render  # noqa: E402
+from cloud import archive, enrich, pipeline, render  # noqa: E402
 from cloud.state import State, parse_iso  # noqa: E402
 
 KEY = base64.b64encode(b"0" * 32).decode("ascii")
@@ -316,7 +316,7 @@ class SiteTest(unittest.TestCase):
 
     def test_only_approved_sources_and_public_fields(self):
         rows, src = self._rows()
-        rows["aaaaaaaaaaaaaaaa"].update(score=97, body="正文全文不该出现", ocr="OCR 不该出现", status="unrated")
+        rows["aaaaaaaaaaaaaaaa"].update(body="正文全文不该出现", ocr="OCR 不该出现", status="unrated")
         out, info = self._build(rows)
         self.assertEqual(info["items"], 1)
         index = (out / "index.html").read_text(encoding="utf-8")
@@ -340,7 +340,9 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(data["count"], 1)
         first = data["items"][0]
         self.assertEqual(first["source"], src)
-        self.assertFalse({"score", "body", "ocr", "status"} & set(first))
+        self.assertIsNone(first["score"])
+        self.assertEqual(first["title"], "公开论文甲")
+        self.assertFalse({"body", "ocr", "status"} & set(first))
 
     def test_static_pages_and_assets_exist(self):
         rows, _ = self._rows()
@@ -389,6 +391,132 @@ class SiteTest(unittest.TestCase):
         self.assertIn("../index.html", p2)
         self.assertIn("../assets/aihot.css", p2)
         self.assertIn("../item/", p2)
+
+
+class EnrichTest(unittest.TestCase):
+    """翻译与评分：纯离线，用假的模型调用。
+
+    校验逻辑（译文前缀/数字/中文、评分 JSON）与回写台账、站点展示一起测。
+    """
+
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.addCleanup(self.td.cleanup)
+        self.repo = Path(self.td.name) / "archive"
+        (self.repo / "state").mkdir(parents=True)
+        self.key = base64.b64decode(KEY)
+        self.approved = json.loads((ROOT / "cloud" / "public-approved.json").read_text(encoding="utf-8"))["sources"][0]
+        self.out = Path(self.td.name) / "enrich.json"
+
+    def _seed(self, records):
+        (self.repo / "state" / "state.df").write_bytes(archive.seal_json(State(records=records).to_dict(), self.key))
+
+    def _rows(self):
+        return {
+            "aaaaaaaaaaaaaaaa": {"source": self.approved, "title": "Agents reproduce survey results (n=1,200, 81.5%)",
+                                  "url": "https://arxiv.org/abs/1", "summary": "We simulate 1,200 respondents.",
+                                  "published_at": "2026-12-28T04:00:00+00:00", "first_seen": "2026-12-28T04:00:00+00:00", "status": "unrated"},
+            "bbbbbbbbbbbbbbbb": {"source": "not-approved", "title": "Other", "url": "https://example.org/2",
+                                  "summary": "x", "first_seen": "2026-12-28T04:00:00+00:00", "status": "unrated"},
+        }
+
+    def test_check_translation(self):
+        src = "Agents reproduce survey results (n=1,200, 81.5%)"
+        self.assertEqual(enrich.check_translation(src, "智能体复现调查结果（样本 1200 份，81.5%）"), "智能体复现调查结果（样本 1200 份，81.5%）")
+        for bad in ("", "以下是译文：智能体复现调查结果（1200，81.5%）", "Agents reproduce survey results", "智能体复现调查结果"):
+            with self.assertRaises(enrich.TranslationError, msg=bad):
+                enrich.check_translation(src, bad)
+
+    def test_loads_score(self):
+        self.assertEqual(enrich._loads_score('{"score": 88, "reason": "新基准"}'), (88, "新基准"))
+        self.assertEqual(enrich._loads_score('```json\n{"score": 12.4, "reason": "泛论"}\n```'), (12, "泛论"))
+        for bad in ("", "not json", '{"score": 150}', '{"reason": "没有分数"}'):
+            with self.assertRaises(enrich.ScoreError, msg=bad):
+                enrich._loads_score(bad)
+
+    def test_translator_and_scorer_against_fake_transport(self):
+        calls = []
+
+        def post(url, payload, key, timeout):
+            calls.append((url, payload["model"]))
+            if url == enrich.SF_URL:
+                text = payload["messages"][0]["content"]
+                if "Agents reproduce" in text:
+                    return {"model": enrich.SF_MODEL, "choices": [{"finish_reason": "stop", "message": {"content": "智能体复现调查结果（1200，81.5%）"}}]}
+                return {"model": enrich.SF_MODEL, "choices": [{"finish_reason": "stop", "message": {"content": "我们模拟了 1,200 名受访者。"}}]}
+            return {"choices": [{"finish_reason": "stop", "message": {"content": '{"score": 82, "reason": "有明确的样本量与复现数据。"}'}}]}
+
+        tr = enrich.Translator("k", post=post, gap=0, sleep=lambda s: None)
+        sc = enrich.Scorer("k", post=post, gap=0, sleep=lambda s: None)
+        self.assertEqual(tr.translate("Agents reproduce survey results (n=1,200, 81.5%)"), "智能体复现调查结果（1200，81.5%）")
+        self.assertEqual(tr.translate("已经是中文的标题"), "已经是中文的标题")  # 中文不再调模型
+        self.assertEqual(sc.score("Agents reproduce survey results (n=1,200, 81.5%)", "We simulate 1,200 respondents."), (82, "有明确的样本量与复现数据。"))
+        self.assertIn((enrich.SF_URL, enrich.SF_MODEL), calls)
+        self.assertIn((enrich.MH_URL, enrich.MH_MODEL), calls)
+
+    def test_enrich_writes_back_and_site_shows_chinese(self):
+        rows = self._rows()
+        self._seed(rows)
+
+        def post(url, payload, key, timeout):
+            if url == enrich.SF_URL:
+                text = payload["messages"][0]["content"]
+                if "Agents reproduce" in text:
+                    return {"model": enrich.SF_MODEL, "choices": [{"finish_reason": "stop", "message": {"content": "智能体复现调查结果（1200，81.5%）"}}]}
+                return {"model": enrich.SF_MODEL, "choices": [{"finish_reason": "stop", "message": {"content": "我们模拟了 1,200 名受访者。"}}]}
+            return {"choices": [{"finish_reason": "stop", "message": {"content": '{"score": 82, "reason": "有明确的样本量与复现数据。"}'}}]}
+
+        tr = enrich.Translator("k", post=post, gap=0, sleep=lambda s: None)
+        sc = enrich.Scorer("k", post=post, gap=0, sleep=lambda s: None)
+        res = enrich.enrich(self.repo, self.out, key=self.key, translator=tr, scorer=sc)
+        self.assertTrue(res["changed"])
+        self.assertEqual((res["translated"], res["scored"], res["failed"], res["pending"]), (1, 1, 0, 0))
+
+        state = State.from_dict(archive.open_file(self.repo / "state" / "state.df", self.key))
+        row = state.records["aaaaaaaaaaaaaaaa"]
+        self.assertEqual(row["title_zh"], "智能体复现调查结果（1200，81.5%）")
+        self.assertEqual(row["summary_zh"], "我们模拟了 1,200 名受访者。")
+        self.assertEqual(row["score"], 82)
+        self.assertEqual(row["status"], "scored")
+        self.assertEqual(row["score_model"], enrich.MH_MODEL)
+        self.assertNotIn("title_zh", state.records["bbbbbbbbbbbbbbbb"])  # 非白名单不调模型
+
+        # 再跑一次：没有待处理，不产生变化
+        again = enrich.enrich(self.repo, self.out, key=self.key, translator=tr, scorer=sc)
+        self.assertFalse(again["changed"])
+
+        # 公开站：中文标题当主标题，英文原标题降到副行，分数和理由上卡片和详情页
+        from cloud import site
+
+        out = Path(self.td.name) / "site"
+        info = site.build_site(self.repo, out, self.key, CATALOG)
+        self.assertEqual(info["items"], 1)
+        index = (out / "index.html").read_text(encoding="utf-8")
+        self.assertIn("智能体复现调查结果", index)
+        self.assertIn("Agents reproduce survey results", index)
+        self.assertIn("评分 82", index)
+        self.assertIn("混元 MT-7B", index)
+        self.assertNotIn("Other", index)
+        item = (out / "item" / "aaaaaaaaaaaaaaaa.html").read_text(encoding="utf-8")
+        self.assertIn("中文摘要 · 混元 MT-7B 翻译", item)
+        self.assertIn("有明确的样本量与复现数据。", item)
+        self.assertNotIn("未经模型评分", item)
+        data = json.loads((out / "data" / "items.json").read_text(encoding="utf-8"))
+        first = data["items"][0]
+        self.assertEqual(first["score"], 82)
+        self.assertEqual(first["title_orig"], "Agents reproduce survey results (n=1,200, 81.5%)")
+
+    def test_enrich_skips_without_keys(self):
+        self._seed(self._rows())
+        saved = {k: os.environ.pop(k, None) for k in ("SILICONFLOW_API_KEY", "MODELHUB_API_KEY")}
+        try:
+            res = enrich.enrich(self.repo, self.out, key=self.key)
+        finally:
+            for k, v in saved.items():
+                if v is not None:
+                    os.environ[k] = v
+        self.assertTrue(res["skipped"])
+        self.assertFalse(res["changed"])
 
 
 if __name__ == "__main__":

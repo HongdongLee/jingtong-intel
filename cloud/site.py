@@ -31,6 +31,7 @@ SITE_SUB = "RENLAB RADAR"
 SITE_TITLE = "境瞳雷达 · 社会模拟赛道公开动态"
 SITE_DESC = "境瞳雷达：社会模拟、合成受访者与 AI 人群仿真赛道的公开动态汇总。"
 NOTE_UNRATED = "未评选：未经模型评分或摘要改写，摘要取自信源自身描述。"
+NOTE_ENRICHED = "中文标题与摘要由混元 MT-7B 翻译，注意力分由 gpt-4o-mini 给出，仅供参考。"
 
 BEIJING = timezone(timedelta(hours=8))
 ASSETS = Path(__file__).parent / "assets"
@@ -123,10 +124,17 @@ def _collect_items(repo: Path, catalog: dict[str, Any], key: bytes | None = None
         bj = dt.astimezone(BEIJING) if dt else None
         source_name = src.get("name", row["source"])
         date = bj.strftime("%Y-%m-%d") if bj else ""
+        title_raw = (row.get("title") or "").strip()
+        summary_raw = (row.get("summary") or "").strip()
+        title_zh = (row.get("title_zh") or "").strip()
+        summary_zh = (row.get("summary_zh") or "").strip()
+        score = row.get("score")
+        score = score if isinstance(score, int) and 0 <= score <= 100 else None
         out.append(
             {
                 "id": fp,
-                "title": (row.get("title") or "").strip(),
+                "title": title_zh or title_raw,
+                "title_orig": title_raw if title_zh else "",
                 "source": row["source"],
                 "source_name": source_name,
                 "source_short": short_source(row["source"], source_name),
@@ -141,7 +149,12 @@ def _collect_items(repo: Path, catalog: dict[str, Any], key: bytes | None = None
                 "first_seen": row.get("first_seen") or "",
                 "url": url,
                 "host": (url.split("/")[2] if "://" in url else ""),
-                "summary": (row.get("summary") or "").strip(),
+                "summary": summary_zh or summary_raw,
+                "summary_orig": summary_raw if summary_zh else "",
+                "summary_zh": summary_zh,
+                "translated": bool(title_zh),
+                "score": score,
+                "score_reason": (row.get("score_reason") or "").strip() if score is not None else "",
             }
         )
     out.sort(key=lambda i: (i["ts"], i["first_seen"] or ""), reverse=True)
@@ -372,9 +385,30 @@ def _pills(up: str, sources: list[tuple[str, str]], active: str = "", *, q: str 
     )
 
 
+def _status_pill(score: int | None) -> str:
+    if score is None:
+        return (
+            '<span class="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none bg-bg-muted text-ink-3">'
+            '<span class="size-[5px] rounded-full bg-current" aria-hidden="true"></span>未评选</span>'
+        )
+    return (
+        '<span class="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none bg-accent/10 text-accent">'
+        f'<span class="size-[5px] rounded-full bg-current" aria-hidden="true"></span>评分 {score}</span>'
+    )
+
+
+def _note(item: dict) -> str:
+    return NOTE_ENRICHED if item.get("score") is not None else NOTE_UNRATED
+
+
 def _card(item: dict, up: str) -> str:
     link = f"{up}item/{item['id']}.html"
     summary = _e(item["summary"])
+    orig = (
+        f'<p class="mt-1 line-clamp-2 text-[13px] leading-[1.6] text-ink-4 [overflow-wrap:anywhere]">{_e(item["title_orig"])}</p>'
+        if item.get("title_orig")
+        else ""
+    )
     return (
         '<li class="group/slot bleed touch:has-[a:active]:bg-bg-sunk/70 lg:mx-0 lg:px-0 lg:touch:has-[a:active]:bg-transparent ">'
         '<div class="grid grid-cols-[minmax(0,1fr)] border-b border-line-soft py-3.5 group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0 lg:pb-3 lg:group-last/slot:pb-0">'
@@ -387,8 +421,7 @@ def _card(item: dict, up: str) -> str:
         '<header class="grid min-h-[22px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 lg:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,1fr)] text-[12.5px] leading-[18px] text-ink-4 lg:min-h-[18px] lg:gap-2">'
         '<span class="flex min-w-0 items-center gap-1.5">'
         f'<span class="inline-flex min-w-0 max-w-full items-center gap-1.5 text-ink-4"><span class="min-w-0 [overflow-wrap:anywhere]">{_e(item["source_name"])}</span></span>'
-        '<span class="inline-flex shrink-0"><span class="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none bg-bg-muted text-ink-3">'
-        '<span class="size-[5px] rounded-full bg-current" aria-hidden="true"></span>未评选</span></span>'
+        f'<span class="inline-flex shrink-0">{_status_pill(item.get("score"))}</span>'
         "</span>"
         f'<time dateTime="{_e(item["published_at"])}" class="mono col-span-full row-start-2 whitespace-nowrap text-[12px] text-ink-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:justify-self-center">'
         f'<span class="text-[11px] text-ink-4">发布 </span>{_e(item["published_label"])}</time>'
@@ -397,10 +430,11 @@ def _card(item: dict, up: str) -> str:
         '<div class="mt-1.5 flex items-center gap-3 lg:mt-2"><div class="min-w-0 flex-1">'
         '<h3 class="line-clamp-2 text-[17px] font-[650] leading-[1.5] lg:line-clamp-none lg:leading-[1.55] text-ink">'
         f'<a class="after:absolute after:inset-0 after:content-[\'\']" href="{link}">{_e(item["title"])}</a></h3>'
+        + orig
         + (f'<p class="mt-1 whitespace-pre-line line-clamp-2 text-[14.5px] leading-[1.7] text-ink-3 lg:mt-2 lg:line-clamp-3 lg:text-[15px] lg:leading-[1.75]">{summary}</p>' if summary else "")
         + "</div></div>"
         '<footer class="mt-2 grid grid-cols-[minmax(0,1fr)_max-content] items-baseline gap-x-3 border-t border-line-soft pt-2 text-[13px] leading-[1.65] lg:mt-3 lg:gap-x-4 lg:pt-3 lg:leading-[1.75]">'
-        f'<p class="min-w-0 text-note [overflow-wrap:anywhere]">{NOTE_UNRATED}</p>'
+        f'<p class="min-w-0 text-note [overflow-wrap:anywhere]">{_note(item)}</p>'
         f'<a href="{_e(item["url"])}" target="_blank" rel="noopener noreferrer" class="relative z-10 ml-auto min-w-11 shrink-0 whitespace-nowrap rounded-mark text-right text-accent transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 hover:text-accent-ink hover:underline focus-visible:underline lg:before:-inset-y-[3px]">原文 <span aria-hidden="true">↗</span></a>'
         "</footer></article></div></li>"
     )
@@ -530,9 +564,11 @@ def _item_page(item: dict, up: str = "../") -> str:
         'rounded-full border border-line-strong bg-surface px-3.5 text-[12.5px] font-medium text-ink-2 transition-colors '
         f'hover:border-ink-4 hover:text-ink flex-1 touch:h-11">打开原文 {_svg("external", 13)}</a>'
     )
-    unrated_pill = (
-        '<span class="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none bg-bg-muted text-ink-3">'
-        '<span class="size-[5px] rounded-full bg-current" aria-hidden="true"></span>未评选</span>'
+    status_pill = _status_pill(item.get("score"))
+    orig_title = (
+        f'<p class="mt-2 text-[14px] leading-[1.6] text-ink-4 [overflow-wrap:anywhere]">{_e(item["title_orig"])}</p>'
+        if item.get("title_orig")
+        else ""
     )
     phone_bar = (
         '<header data-phone-bar="" class="bleed sticky top-0 z-40 bg-bg/85 backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-200 lg:hidden ">'
@@ -554,32 +590,50 @@ def _item_page(item: dict, up: str = "../") -> str:
     )
     summary_html = ""
     if item["summary"]:
+        label = "中文摘要 · 混元 MT-7B 翻译" if item.get("summary_zh") else "信源摘要"
         summary_html = (
-            '<section class="mt-7 xl:mt-8"><div class="mb-2 text-[12px] font-semibold text-accent">信源摘要</div>'
+            f'<section class="mt-7 xl:mt-8"><div class="mb-2 text-[12px] font-semibold text-accent">{label}</div>'
             f'<p class="text-[18px] leading-[1.7] text-ink xl:text-[20px] xl:leading-[1.7]">{_e(item["summary"][:600])}</p></section>'
+        )
+    if item.get("score") is not None:
+        reason = (
+            f'<p class="mt-2 text-[15px] leading-[1.75] text-ink-2">{_e(item["score_reason"])}</p>'
+            if item.get("score_reason")
+            else ""
+        )
+        status_section = (
+            '<section class="mt-6 border-t border-line pt-4"><div class="mb-1 text-[12px] font-semibold text-ink-3">赛道注意力评分</div>'
+            f'<div class="flex items-baseline gap-2"><span class="mono text-[30px] font-bold leading-none text-ink">{item["score"]}</span>'
+            '<span class="text-[13px] text-ink-4">/ 100 · gpt-4o-mini</span></div>'
+            f'{reason}<p class="mt-1.5 text-[12.5px] text-ink-4">分数衡量这条动态对赛道读者的注意力价值，仅供参考，不代表精选。</p></section>'
+        )
+    else:
+        status_section = (
+            '<section class="mt-6 border-t border-line pt-4"><div class="mb-1 text-[12px] font-semibold text-ink-3">未评选</div>'
+            '<p class="text-[15px] leading-[1.75] text-ink-2">这条动态未经模型评分、归组或摘要改写，标题和摘要都来自信源自己的描述，点开原文看全文。</p></section>'
         )
     article = (
         '<article class="pb-6 pt-3 lg:pt-2 2xl:pt-1">'
         '<div class="mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-3 2xl:hidden">'
         f'<span class="inline-flex min-w-0 max-w-full items-center gap-1.5 font-semibold text-ink-2"><span class="min-w-0 [overflow-wrap:anywhere]">{_e(item["source_name"])}</span></span>'
         f'<span>·</span><time dateTime="{_e(item["published_at"])}" class="mono">{_e(item["published_label"])}</time>'
-        f'<span class="ml-1">{unrated_pill}</span></div>'
+        f'<span class="ml-1">{status_pill}</span></div>'
         f'<h1 data-page-title="" class="text-[26px] font-bold leading-[1.38] tracking-[-0.01em] text-ink lg:text-[32px] lg:leading-[1.34] xl:text-[36px] xl:leading-[1.3]">{_e(item["title"])}</h1>'
+        f"{orig_title}"
         f"{summary_html}"
-        '<section class="mt-6 border-t border-line pt-4"><div class="mb-1 text-[12px] font-semibold text-ink-3">未评选</div>'
-        '<p class="text-[15px] leading-[1.75] text-ink-2">这条动态未经模型评分、归组或摘要改写，标题和摘要都来自信源自己的描述，点开原文看全文。</p></section>'
+        f"{status_section}"
         f'<p class="mt-8 text-[13px] text-ink-4">来源：<a href="{href}" target="_blank" rel="noopener noreferrer" class="text-ink-3 hover:text-accent">{_e(item["source_name"])}</a>'
         f'<span> · {_e(item["host"])}</span></p>'
         '<div class="mt-4 flex flex-wrap gap-1.5">'
         f'<a class="chip" href="{up}index.html?source={quote(item["source"])}">{_e(item["source_short"])}</a>'
-        '<span class="chip">未评选</span></div>'
+        f'<span class="chip">{"评分 " + str(item["score"]) if item.get("score") is not None else "未评选"}</span></div>'
         "</article>"
     )
     aside_right = (
         '<aside class="hidden side:block"><div class="scrollbar-thin sticky top-6 ml-auto flex max-h-[calc(100vh-3rem)] max-w-[260px] flex-col space-y-8 overflow-y-auto ">'
         f'<div class="flex items-center gap-1">{open_btn}</div>'
-        f'<section class="border-t border-line pt-3.5 "><h2 class="text-[12px] font-semibold text-ink-3">状态</h2><div class="mt-2.5 ">{unrated_pill}'
-        '<p class="mt-2 text-[13.5px] leading-[1.8] text-ink-2">未经模型评分或摘要改写，仅汇总公开信息。</p></div></section>'
+        f'<section class="border-t border-line pt-3.5 "><h2 class="text-[12px] font-semibold text-ink-3">状态</h2><div class="mt-2.5 ">{status_pill}'
+        f'<p class="mt-2 text-[13.5px] leading-[1.8] text-ink-2">{_note(item)}</p></div></section>'
         '<section class="border-t border-line pt-3.5 "><h2 class="text-[12px] font-semibold text-ink-3">原文</h2><div class="mt-2.5 ">'
         f'<a href="{href}" target="_blank" rel="noopener noreferrer" class="text-[13.5px] leading-[1.8] text-accent hover:text-accent-ink hover:underline [overflow-wrap:anywhere]">{_e(item["host"])}</a></div></section>'
         "</div></aside>"
@@ -632,7 +686,7 @@ def _daily_page(up: str = "") -> str:
     empty = (
         '<div class="flex flex-col items-center px-6 py-14 text-center">'
         '<div class="text-[15px] font-semibold text-ink-2">日报还没有出</div>'
-        '<p class="mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-4">云端还没有接入选评模型，精选和日报暂未启用，往期也为空。公开动态照常更新，都是未评选的原始条目。</p>'
+        '<p class="mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-4">公开动态已经接入翻译和注意力评分，但精选和日报还没启用，往期为空。</p>'
         f'<div class="mt-4"><a class="{PRIMARY_BTN}" href="{up}index.html">看全部动态 {_svg("chevron_right", 14)}</a></div></div>'
     )
     content = (
@@ -656,9 +710,10 @@ def _about_page(up: str = "") -> str:
         '<p class="mt-4 text-[15.5px] leading-[1.85] text-ink-3">境瞳雷达盯着社会模拟、合成受访者与 AI 人群仿真赛道的公开信源。抓到的每一条都只保留标题、来源、首发时间、原文链接和信源自己的摘要，点标题进详情，点原文看全文。</p>'
         '<div class="prose mt-6 text-[15px] leading-[1.8] text-ink-2">'
         "<h2>内容从哪来</h2>"
-        "<p>只收录公开且允许转载摘要的信源。站点每 4 小时由 GitHub Actions 在云端抓取一轮，只把白名单里信源的动态发布到这里；未获批的源、内部资料、竞品档案、评分细节都不会出现在公开站。</p>"
-        "<h2>“未评选”是什么意思</h2>"
-        "<p>云端还没有接入选评模型，所以这里的条目都没有经过评分、归组或摘要改写：标题和摘要照抄信源自己的描述，标着“未评选”。等模型批下来，精选、归组和日报才会启用，未评选的内容不会混进精选或正式日报。</p>"
+        "<p>只收录公开且允许转载摘要的信源。站点每 4 小时由 GitHub Actions 在云端抓取一轮，只把白名单里信源的动态发布到这里；未获批的源、内部资料、竞品档案都不会出现在公开站。</p>"
+        "<h2>中文标题、摘要和评分是怎么来的</h2>"
+        "<p>白名单信源的英文原文先由混元 MT-7B 翻译模型（SiliconFlow 的 tencent/Hunyuan-MT-7B）译成简体中文标题和摘要，再交给 gpt-4o-mini 按赛道注意力价值打一个 0–100 的分数，并写一句中文理由。翻译和评分都在云端完成，结果只写进加密台账，公开站只展示中文标题、中文摘要、分数和那一句理由。</p>"
+        "<p>还没翻译或还没评上分的条目会标“未评选”，标题和摘要照抄信源自己的描述。分数只代表模型对当天注意力价值的判断，不是精选，也不代表立场。</p>"
         "<h2>什么时候更新</h2>"
         "<p>每天 6 轮（北京时间 00:17 / 04:17 / 08:17 / 12:17 / 16:17 / 20:17）。有新条目才重新发布，没有变化时页面保持上一版。</p>"
         "<h2>界面与技术</h2>"
@@ -721,6 +776,8 @@ def build_site(repo: Path, out_dir: Path, key: bytes | None = None, catalog: dic
             "source_short": i["source_short"], "date": i["date"], "date_label": i["date_label"],
             "wd": i["wd"], "wdl": i["wdl"], "time": i["time"], "published_at": i["published_at"],
             "published_label": i["published_label"], "ts": i["ts"], "url": i["url"], "summary": i["summary"][:600],
+            "title_orig": i["title_orig"], "summary_orig": i["summary_orig"][:600],
+            "score": i["score"], "score_reason": i["score_reason"],
         }
         for i in items
     ]

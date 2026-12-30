@@ -12,15 +12,16 @@
 2. 只采到期源，复用原采集器 `collector/collect.py` 的解析器和 `collect(cfg, days, failures)`。
 3. 去重：稳定 ID = `sha256(原文链接 + 标题)[:16]`，配内容摘要判断同稿是否更新。
 4. 有增量才写加密批次，回写台账；没增量不产生提交。
-5. archive 这个独立 job 校验后快进推送 `df-input` 分支；同时出私有预览 artifact。
+5. 翻译并评分：白名单信源的英文标题和摘要交给混元 MT-7B（SiliconFlow `tencent/Hunyuan-MT-7B`）译成简体中文，再交给公司 Renlab ModelHub 的 `gpt-4o-mini-2024-07-18` 打 0–100 的目标注意力分并写一句中文理由；结果回写加密台账，没翻没评的标 `unrated`。每轮最多处理 80 条，单条翻译/评分最多各重试 3 轮。
+6. archive 这个独立 job 校验后快进推送 `df-input` 分支（有新增或有翻译/评分变化都会触发）；同时出私有预览 artifact。
 
 ## 它不做什么
 
 - 不访问 X、即刻、小红书、微信原文。云端没有 `.hold` 文件，这也是照拦不误——`JINGTONG_CLOUD=1` 时按域名硬拦，直连和重定向都拦。
 - 不跑 B 站浏览器、Obsidian、登录态采集、个人剪藏，这些留在本机。
-- 不调用公司内网模型，不搬 `.env`。
+- 不搬本机 `.env`；模型密钥只放 GitHub Secrets：`SILICONFLOW_API_KEY`（混元翻译）、`MODELHUB_API_KEY`（Renlab ModelHub 评分）。哪个没配就跳过哪一项，不让整轮失败。
 - 不在本仓库开 Pages；公开站是 `jingtong-intel-site`，由 publish job 推过去。
-- 不生成摘要、不打分。没有获准的云端模型，一切条目状态都是 `unrated`（未评选）。
+- 不改写原文：中文标题和摘要都是原文的译文（带数字、前缀校验，校验不过不落库），评分是一轮模型判断，不是精选。
 
 ## 目录
 
@@ -31,6 +32,7 @@ cloud/
   archive.py     AES-256-GCM 密封格式（JTG1）
   state.py       源冷却、连败退避、台账
   pipeline.py    plan / fetch / package / verify
+  enrich.py      翻译（Hunyuan-MT-7B）与评分（gpt-4o-mini），回写加密台账
   render.py      私有预览 + 公开候选（候选不自动转公开）
   site.py        公开静态站生成器（沿用 AIHOT 界面：侧栏/卡片/移动端标签栏，数据全静态）
   assets/        aihot.css（AIHOT 编译样式，MIT）、图标、site.js（搜索/筛选/外观切换）
@@ -96,9 +98,10 @@ git checkout <commit> -- batches state      # 在单独 worktree 里恢复
 
 | 功能 | 现状 | 启用需要 |
 | --- | --- | --- |
-| 双轮评分、预筛、归组、精选 | 未启用 | 一个获准的公网模型 API（Anthropic / OpenAI / 国内合规云），按 1,000 条/月估约 3–8 美元 |
-| 正式日报（北京 08:00–08:00 口径） | 未启用 | 同上；刊期模板参考原项目 `reports/edition.ts` |
-| 公开读者站 | 已上线 https://hongdonglee.github.io/jingtong-intel-site/ ，白名单 8 源、全部未评选；界面沿用 AIHOT 样式 | 评选模型批下来后再开精选与日报 |
+| 中文标题/摘要、单轮注意力评分 | 已启用（混元 MT-7B 翻译 + gpt-4o-mini 评分），公开站展示中文标题、原标题、中文摘要、分数与理由 | 密钥 `SILICONFLOW_API_KEY`、`MODELHUB_API_KEY` 已配进仓库 Secrets |
+| 双轮评分、预筛、归组、精选 | 未启用 | 在单轮评分之上再做聚类、归组与精选门槛 |
+| 正式日报（北京 08:00–08:00 口径） | 未启用 | 刊期模板参考原项目 `reports/edition.ts` |
+| 公开读者站 | 已上线 https://hongdonglee.github.io/jingtong-intel-site/ ，白名单 8 源；界面沿用 AIHOT 样式 | 精选与日报启用后再加栏目 |
 | X / 小红书 / 即刻 / 微信原文 | 永久暂停 | 需要登录态，不适合放云端 |
 
 ## 边界
