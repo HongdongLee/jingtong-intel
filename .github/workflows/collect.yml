@@ -26,6 +26,10 @@ on:
         description: "验证用：把本轮时间前推成这个 UTC 时间，用来强制到期、检验同稿不重复"
         type: string
         default: ""
+      backfill:
+        description: "把 cloud/backfill-seed.json 的历史公开条目回填进加密台账（可重复执行）"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,12 +56,13 @@ jobs:
       && github.ref == 'refs/heads/main'
       && (github.event_name == 'schedule' || github.actor == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 19
+    timeout-minutes: 30
     outputs:
       delta: ${{ steps.package.outputs.delta }}
       new_count: ${{ steps.package.outputs.new_count }}
       unrated_total: ${{ steps.package.outputs.unrated_total }}
       enriched: ${{ steps.enrich.outputs.changed }}
+      backfilled: ${{ steps.backfill.outputs.changed }}
     steps:
       - name: 检出源码
         uses: actions/checkout@v4
@@ -95,6 +100,20 @@ jobs:
             echo "首轮：df-input 还不存在，从空归档开始"
           fi
           python cloud/run.py verify --repo sealed-input
+
+      - name: 回填历史公开条目（可选）
+        id: backfill
+        if: inputs.backfill == true
+        run: |
+          set -euo pipefail
+          python cloud/run.py backfill --repo sealed-input --work run
+          python - <<'PY'
+          import json, os
+          b = json.load(open("run/backfill.json"))
+          print(f"::notice::历史回填：种子 {b['seed']} 条，新增 {b['added']} / 同稿 {b['unchanged']} / 拒收 {b['rejected']}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"changed={'yes' if b.get('changed') else 'no'}\n")
+          PY
 
       - name: 算到期源
         id: plan
@@ -158,7 +177,7 @@ jobs:
           MODELHUB_API_KEY: ${{ secrets.MODELHUB_API_KEY }}
         run: |
           set -euo pipefail
-          python cloud/run.py enrich --repo sealed-input --work run
+          python cloud/run.py enrich --repo sealed-input --work run --limit 400
           python - <<'PY'
           import json, os
           e = json.load(open("run/enrich.json"))
@@ -186,7 +205,7 @@ jobs:
           if-no-files-found: warn
 
       - name: 只上传密封增量
-        if: steps.package.outputs.delta == 'yes' || steps.enrich.outputs.changed == 'yes'
+        if: steps.package.outputs.delta == 'yes' || steps.enrich.outputs.changed == 'yes' || steps.backfill.outputs.changed == 'yes'
         uses: actions/upload-artifact@v4
         with:
           name: sealed-delta
@@ -205,7 +224,7 @@ jobs:
   archive:
     name: 归档密封增量
     needs: collect
-    if: needs.collect.outputs.delta == 'yes' || needs.collect.outputs.enriched == 'yes'
+    if: needs.collect.outputs.delta == 'yes' || needs.collect.outputs.enriched == 'yes' || needs.collect.outputs.backfilled == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

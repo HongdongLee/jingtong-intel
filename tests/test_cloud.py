@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from cloud import archive, enrich, pipeline, render  # noqa: E402
+from cloud import archive, backfill, enrich, pipeline, render  # noqa: E402
 from cloud.state import State, parse_iso  # noqa: E402
 
 KEY = base64.b64encode(b"0" * 32).decode("ascii")
@@ -517,6 +517,56 @@ class EnrichTest(unittest.TestCase):
                     os.environ[k] = v
         self.assertTrue(res["skipped"])
         self.assertFalse(res["changed"])
+
+
+class BackfillTest(unittest.TestCase):
+    """历史回填走 package 同一条路：指纹去重、社交硬拦、保留原文日期。"""
+
+    def test_backfill_seed_into_state(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        repo = Path(td.name) / "archive"
+        (repo / "state").mkdir(parents=True)
+        key = base64.b64decode(KEY)
+        (repo / "state" / "state.df").write_bytes(archive.seal_json(State().to_dict(), key))
+        seed = Path(td.name) / "seed.json"
+        rows = [
+            {"source": "arxiv", "title": "历史论文一", "url": "https://arxiv.org/abs/2611.00001",
+             "summary": "旧摘要", "published_at": "2026-11-02T00:00:00Z", "date": "2026-11-02"},
+            {"source": "arxiv", "title": "历史论文一", "url": "https://arxiv.org/abs/2611.00001",
+             "summary": "旧摘要", "published_at": "2026-11-02T00:00:00Z", "date": "2026-11-02"},
+            {"source": "simile", "title": "旧博客", "url": "https://www.simile.com/blog/gallup-simile",
+             "summary": "Simile 旧文", "published_at": "2026-12-08T13:00:00Z", "date": "2026-12-08"},
+            {"source": "arxiv", "title": "社交转帖", "url": "https://x.com/a/status/1",
+             "summary": "该拦", "published_at": "2026-12-01T00:00:00Z", "date": "2026-12-01"},
+        ]
+        seed.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        out = Path(td.name) / "backfill.json"
+        os.environ["JINGTONG_CLOUD"] = "1"
+        self.addCleanup(os.environ.pop, "JINGTONG_CLOUD", None)
+        res = backfill.cmd_backfill(repo, out, seed_path=seed, key=key)
+        self.assertEqual((res["added"], res["unchanged"], res["rejected"]), (2, 1, 1))
+        state = State.from_dict(archive.open_file(repo / "state" / "state.df", key))
+        self.assertEqual(len(state.records), 2)
+        rows_by_source = {r["source"]: r for r in state.records.values()}
+        self.assertEqual(rows_by_source["arxiv"]["published_at"], "2026-11-02T00:00:00Z")
+        self.assertEqual(rows_by_source["simile"]["title"], "旧博客")
+        self.assertEqual(rows_by_source["simile"]["status"], "unrated")
+        # 幂等：再灌一次没有新增
+        again = backfill.cmd_backfill(repo, out, seed_path=seed, key=key)
+        self.assertEqual(again["added"], 0)
+        self.assertFalse(again["changed"])
+
+    def test_real_seed_is_clean(self):
+        rows = backfill.load_seed()
+        self.assertGreater(len(rows), 300)
+        sources = {r["source"] for r in rows}
+        self.assertTrue({"arxiv", "simile", "humansand"} <= sources)
+        from social_platform_hold import held_url
+
+        os.environ["JINGTONG_CLOUD"] = "1"
+        self.addCleanup(os.environ.pop, "JINGTONG_CLOUD", None)
+        self.assertEqual([r["url"] for r in rows if held_url(r["url"])], [])
 
 
 if __name__ == "__main__":

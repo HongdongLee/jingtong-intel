@@ -7,6 +7,7 @@
     fetch    只采到期源 → raw.json（逐入口记成功/零新增/限流/失败）
     package  去重 → 加密批次 + 回写 state/inventory → summary.json
     enrich   白名单条目翻译（Hunyuan-MT-7B）+ 评分（gpt-4o-mini）→ 回写加密台账
+    backfill 把 cloud/backfill-seed.json 的历史公开条目回填进加密台账（走 package 同一套去重与拦截）
     preview  出私有预览 HTML 和公开候选清单（候选不自动转公开）
     verify   归档完整性（无软链、路径合规、可解封）
     run      上面四步串一次
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cloud import pipeline  # noqa: E402
+from cloud import archive, pipeline  # noqa: E402
 
 
 def _at(value: str | None) -> datetime | None:
@@ -56,6 +57,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_enr = sub.add_parser("enrich", help="翻译并评分白名单条目", parents=[common])
     p_enr.add_argument("--limit", type=int, default=None)
+
+    p_bf = sub.add_parser("backfill", help="回填历史公开条目", parents=[common])
+    p_bf.add_argument("--seed", default=None)
 
     sub.add_parser("verify", help="校验归档完整性", parents=[common])
 
@@ -97,6 +101,12 @@ def main(argv: list[str] | None = None) -> int:
 
         limit = args.limit if args.limit is not None else enrich_mod.DEFAULT_LIMIT
         enrich_mod.enrich(repo, work / "enrich.json", limit=limit)
+        return 0
+
+    if args.cmd == "backfill":
+        from cloud import backfill
+
+        backfill.cmd_backfill(repo, work / "backfill.json", seed_path=Path(args.seed) if args.seed else None, key=archive.key_from_env())
         return 0
 
     if args.cmd == "verify":
