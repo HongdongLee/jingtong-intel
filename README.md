@@ -2,7 +2,7 @@
 
 把境瞳雷达的"采"和"看"分开：采集搬到 GitHub Actions，Mac 关机也照跑；看的部分留给读者站。
 
-这仓库只负责采集、去重、加密归档和出私有预览。它**不**发布任何公开站点，也**不**碰另一个仓库的部署密钥。
+这仓库负责采集、去重、加密归档、出私有预览，并在有新数据时把公开站产物推到读者仓 `jingtong-intel-site`（独立部署密钥，只写那个仓）。
 
 ## 它做什么
 
@@ -19,7 +19,7 @@
 - 不访问 X、即刻、小红书、微信原文。云端没有 `.hold` 文件，这也是照拦不误——`JINGTONG_CLOUD=1` 时按域名硬拦，直连和重定向都拦。
 - 不跑 B 站浏览器、Obsidian、登录态采集、个人剪藏，这些留在本机。
 - 不调用公司内网模型，不搬 `.env`。
-- 不发布公开站，不开 Pages。
+- 不在本仓库开 Pages；公开站是 `jingtong-intel-site`，由 publish job 推过去。
 - 不生成摘要、不打分。没有获准的云端模型，一切条目状态都是 `unrated`（未评选）。
 
 ## 目录
@@ -32,6 +32,8 @@ cloud/
   state.py       源冷却、连败退避、台账
   pipeline.py    plan / fetch / package / verify
   render.py      私有预览 + 公开候选（候选不自动转公开）
+  site.py        公开静态站生成器（沿用 AIHOT 界面：侧栏/卡片/移动端标签栏，数据全静态）
+  assets/        aihot.css（AIHOT 编译样式，MIT）、图标、site.js（搜索/筛选/外观切换）
   sources.json   源清单（由 tools/build_catalog.py 交叉核对生成）
   public-approved.json  公开白名单，默认空
   run.py         命令行入口
@@ -96,7 +98,7 @@ git checkout <commit> -- batches state      # 在单独 worktree 里恢复
 | --- | --- | --- |
 | 双轮评分、预筛、归组、精选 | 未启用 | 一个获准的公网模型 API（Anthropic / OpenAI / 国内合规云），按 1,000 条/月估约 3–8 美元 |
 | 正式日报（北京 08:00–08:00 口径） | 未启用 | 同上；刊期模板参考原项目 `reports/edition.ts` |
-| 公开读者站 | 白名单已批准 8 个源，公开仓还没建 | 另建 `jingtong-intel-site` + 独立部署密钥 |
+| 公开读者站 | 已上线 https://hongdonglee.github.io/jingtong-intel-site/ ，白名单 8 源、全部未评选；界面沿用 AIHOT 样式 | 评选模型批下来后再开精选与日报 |
 | X / 小红书 / 即刻 / 微信原文 | 永久暂停 | 需要登录态，不适合放云端 |
 
 ## 边界

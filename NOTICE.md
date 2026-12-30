@@ -16,9 +16,13 @@
 
 ## 未收录的内容
 
-- AIHOT（`~/Projects/AIHOT`）只作为只读参考：`industry/sources.json` 的源频率用于生成
-  `cloud/sources.json` 的 `interval_minutes`。没有复制 AIHOT 的代码、数据或密钥，
-  因此也没有携带它的 LICENSE / NOTICE。若将来收录其代码，需要一并带上那两个文件。
+- **AIHOT 前端样式**（`~/Projects/AIHOT`，MIT 许可，数字生命卡兹克，Copyright (c) 2026 数字生命卡兹克）：
+  `cloud/assets/aihot.css` 是 AIHOT web 构建出来的样式表原样复制，`cloud/assets/icon-192.png`、
+  `favicon.ico`、`apple-icon.png` 取自其 `site/brand/`，`cloud/site.py` 的页面结构照着
+  `apps/web/app` 的壳层、时间线卡片和详情页排版写。许可证随产物一起发布在
+  `assets/AIHOT-LICENSE.txt`。只用了样式与界面结构，没有复制其后端、数据库、模块或密钥。
+- AIHOT 的 `industry/sources.json` 只作只读参考：源频率用于生成 `cloud/sources.json` 的
+  `interval_minutes`，没有复制其数据。
 - DF-Rank 只作为流程参考（`docs/PRIVATE_CLOUD.md`、`docs/PAGES.md`、
   `.github/workflows/*.yml`、`vite.pages.config.ts`），未复制代码、未复用密钥与发布权限。
 

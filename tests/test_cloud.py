@@ -286,5 +286,110 @@ class SafetyTest(unittest.TestCase):
             self.assertFalse(set(cand2["items"][0]) & render.FORBIDDEN_FIELDS)
 
 
+class SiteTest(unittest.TestCase):
+    """公开站：AIHOT 样式的静态页面，只出白名单源的公开字段。"""
+
+    def _build(self, records: dict):
+        from cloud import site
+
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        repo = Path(td.name) / "archive"
+        (repo / "state").mkdir(parents=True)
+        key = base64.b64decode(KEY)
+        (repo / "state" / "state.df").write_bytes(archive.seal_json(State(records=records).to_dict(), key))
+        out = Path(td.name) / "site"
+        info = site.build_site(repo, out, key, CATALOG)
+        return out, info
+
+    def _rows(self):
+        approved = json.loads((ROOT / "cloud" / "public-approved.json").read_text(encoding="utf-8"))["sources"]
+        src = approved[0]
+        other = next(s["key"] for s in CATALOG["sources"] if s.get("cloud") == "enabled" and s["key"] not in approved)
+        base = {"published_at": "2026-12-28T04:00:00+00:00", "first_seen": "2026-12-28T04:00:00+00:00"}
+        rows = {
+            "aaaaaaaaaaaaaaaa": dict(base, source=src, title="公开论文甲", url="https://arxiv.org/abs/1", summary="公开摘要甲"),
+            "bbbbbbbbbbbbbbbb": dict(base, source=other, title="未获批源乙", url="https://example.org/2", summary="不该出现"),
+            "cccccccccccccccc": dict(base, source=src, title="社交转帖丙", url="https://x.com/a/status/1", summary="不该出现"),
+        }
+        return rows, src
+
+    def test_only_approved_sources_and_public_fields(self):
+        rows, src = self._rows()
+        rows["aaaaaaaaaaaaaaaa"].update(score=97, body="正文全文不该出现", ocr="OCR 不该出现", status="unrated")
+        out, info = self._build(rows)
+        self.assertEqual(info["items"], 1)
+        index = (out / "index.html").read_text(encoding="utf-8")
+        self.assertIn("公开论文甲", index)
+        self.assertIn("未评选", index)
+        self.assertIn("item/aaaaaaaaaaaaaaaa.html", index)
+        self.assertNotIn("未获批源乙", index)
+        self.assertNotIn("社交转帖丙", index)
+        self.assertNotIn("正文全文不该出现", index)
+        self.assertNotIn("OCR 不该出现", index)
+        self.assertIn("assets/aihot.css", index)
+        self.assertIn("data-root=", index)
+
+        item = (out / "item" / "aaaaaaaaaaaaaaaa.html").read_text(encoding="utf-8")
+        self.assertIn("公开摘要甲", item)
+        self.assertIn("https://arxiv.org/abs/1", item)
+        self.assertIn("未经模型评分", item)
+        self.assertNotIn("正文全文不该出现", item)
+
+        data = json.loads((out / "data" / "items.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["count"], 1)
+        first = data["items"][0]
+        self.assertEqual(first["source"], src)
+        self.assertFalse({"score", "body", "ocr", "status"} & set(first))
+
+    def test_static_pages_and_assets_exist(self):
+        rows, _ = self._rows()
+        out, _ = self._build(rows)
+        for rel in ("daily.html", "about.html", "404.html", ".nojekyll", "assets/site.js", "assets/icon-192.png", "assets/AIHOT-LICENSE.txt"):
+            self.assertTrue((out / rel).exists(), rel)
+
+    def test_relative_links_resolve(self):
+        rows, _ = self._rows()
+        out, _ = self._build(rows)
+        import re
+
+        missing = []
+        for page in out.rglob("*.html"):
+            # 404.html 会被 GitHub Pages 在任意深度返回，只能用站点根路径
+            root_paths = page.name == "404.html"
+            text = page.read_text(encoding="utf-8")
+            for href in re.findall(r'href="([^"]+)"', text):
+                if href.startswith(("http", "#", "mailto:")):
+                    continue
+                if href.startswith("/"):
+                    if not root_paths:
+                        missing.append(f"{page.relative_to(out)} -> {href}（非 404 页不能用站点根路径）")
+                    continue
+                target = href.split("?")[0].split("#")[0]
+                if target and not (page.parent / target).resolve().exists():
+                    missing.append(f"{page.relative_to(out)} -> {href}")
+        self.assertEqual(missing, [])
+
+    def test_pagination_when_many_items(self):
+        rows, _ = self._rows()
+        for i in range(45):
+            rows[f"{i:016x}"] = {
+                "source": rows["aaaaaaaaaaaaaaaa"]["source"],
+                "title": f"批量条目 {i}",
+                "url": f"https://arxiv.org/abs/{100 + i}",
+                "summary": "摘要",
+                "published_at": f"2026-12-{1 + i % 27:02d}T04:00:00+00:00",
+                "first_seen": "2026-12-28T04:00:00+00:00",
+            }
+        out, info = self._build(rows)
+        self.assertEqual(info["items"], 46)
+        self.assertEqual(info["pages"], 2)
+        self.assertTrue((out / "page" / "2.html").exists())
+        p2 = (out / "page" / "2.html").read_text(encoding="utf-8")
+        self.assertIn("../index.html", p2)
+        self.assertIn("../assets/aihot.css", p2)
+        self.assertIn("../item/", p2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
