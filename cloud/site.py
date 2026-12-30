@@ -514,10 +514,10 @@ def _pager(page: int, pages: int, up: str) -> str:
     return f'<nav aria-label="分页" class="mt-6 flex flex-wrap items-center justify-center gap-3 lg:gap-1">{"".join(bits)}</nav>'
 
 
-def _feed_page(items: list[dict], page: int, pages: int, up: str) -> str:
+def _feed_page(items: list[dict], page: int, pages: int, up: str, all_items: list[dict] | None = None) -> str:
     total = len(items)
     as_of = max((i["date"] for i in items if i.get("date")), default="unknown")
-    sources = _source_pills(items)
+    sources = _source_pills(all_items if all_items is not None else items)
     pills = _pills(up, sources)
     search_btn = (
         '<button type="button" id="searchToggle" aria-label="搜索" title="搜索" '
@@ -788,7 +788,7 @@ def build_site(repo: Path, out_dir: Path, key: bytes | None = None, catalog: dic
     for n in range(1, pages + 1):
         chunk = items[(n - 1) * PAGE_SIZE : n * PAGE_SIZE]
         up = "" if n == 1 else "../"
-        _write(out, "index.html" if n == 1 else f"page/{n}.html", _feed_page(chunk, n, pages, up))
+        _write(out, "index.html" if n == 1 else f"page/{n}.html", _feed_page(chunk, n, pages, up, all_items=items))
 
     for item in items:
         _write(out, f"item/{item['id']}.html", _item_page(item))
