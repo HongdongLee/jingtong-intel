@@ -10,8 +10,14 @@ name: 境瞳雷达 · 云端采集
 on:
   schedule:
     # UTC 每 4 小时 17 分，对应北京 08:17 / 12:17 / 16:17 / 20:17 / 00:17 / 04:17。
-    # 与 DF-Rank 共用 2000 分钟/月的免费额度，3 小时会把总量顶到 1950 左右，所以定 4 小时。
     - cron: "17 */4 * * *"
+    # 每个时段中点单独补查。按实际启动时间判定时段，不重放过期任务。
+    - cron: '17 2 * * *'
+    - cron: '17 6 * * *'
+    - cron: '17 10 * * *'
+    - cron: '17 14 * * *'
+    - cron: '17 18 * * *'
+    - cron: '17 22 * * *'
   workflow_dispatch:
     inputs:
       preview_only:
@@ -42,16 +48,68 @@ concurrency:
 env:
   JINGTONG_CLOUD: "1"
   PYTHONUNBUFFERED: "1"
-  JTG_ARCHIVE_KEY: ${{ secrets.JTG_ARCHIVE_KEY }}
 
 jobs:
+  cadence:
+    if: >-
+      github.event_name == 'schedule' &&
+      (github.repository == 'HongdongLee/jingtong-intel' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - name: Check for a successful collection in this time slot
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, time
+          from datetime import datetime, timezone
+
+          def api(path):
+              return json.loads(subprocess.check_output(
+                  ['gh', 'api', 'repos/' + os.environ['GITHUB_REPOSITORY'] + '/actions/' + path],
+                  timeout=20))
+
+          now = int(time.time())
+          period, offset = 14400, 1020
+          start = now - (now - offset) % period
+          label = datetime.fromtimestamp(start, timezone.utc).isoformat()
+          runs = api('workflows/collect.yml/runs?event=schedule&branch=main&status=success&per_page=30')
+          due = True
+          for run in runs['workflow_runs']:
+              if str(run['id']) == os.environ['GITHUB_RUN_ID']:
+                  continue
+              if datetime.fromisoformat(run['created_at'].replace('Z', '+00:00')).timestamp() < start - period:
+                  continue
+              # A gate-only run is also green. Only the real collector counts.
+              jobs = api(f"runs/{run['id']}/jobs")['jobs']
+              if any(j['name'] == '采集并密封增量' and j['conclusion'] == 'success'
+                     and datetime.fromisoformat(j['started_at'].replace('Z', '+00:00')).timestamp() >= start for j in jobs):
+                  due = False
+                  break
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print(f'due={str(due).lower()}', file=out)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print(label, '·', '开始采集' if due else '本时段已成功采集，跳过', file=summary)
+          PY
+
   collect:
+    env:
+      JTG_ARCHIVE_KEY: ${{ secrets.JTG_ARCHIVE_KEY }}
     name: 采集并密封增量
     # 只在本仓库、main 分支上跑。
     # 注意：仓库已转为公开，原先的 github.event.repository.private 守卫在公开后会恒为 false，
     # 会把采集、归档、发布全部跳过，所以这里改成按事件和分支判断：
     # 定时触发直接生效；手动触发仅限仓库所有者（外部账号没有写权限，本来就无法 dispatch）。
+    needs: cadence
     if: >-
+      !cancelled() &&
+      (github.event_name == 'workflow_dispatch' || needs.cadence.outputs.due == 'true') &&
       github.repository == 'HongdongLee/jingtong-intel'
       && github.ref == 'refs/heads/main'
       && (github.event_name == 'schedule' || github.actor == github.repository_owner)
@@ -222,6 +280,8 @@ jobs:
           echo "本轮明文中间产物已删除"
 
   archive:
+    env:
+      JTG_ARCHIVE_KEY: ${{ secrets.JTG_ARCHIVE_KEY }}
     name: 归档密封增量
     needs: collect
     if: needs.collect.outputs.delta == 'yes' || needs.collect.outputs.enriched == 'yes' || needs.collect.outputs.backfilled == 'yes'
@@ -319,6 +379,8 @@ jobs:
 
 
   publish:
+    env:
+      JTG_ARCHIVE_KEY: ${{ secrets.JTG_ARCHIVE_KEY }}
     # 只在真正有新数据、并且归档已经成功落盘之后才发；手动 publish_site 可强制补发。
     name: 发布公开站
     needs: [collect, archive]
@@ -410,7 +472,7 @@ jobs:
   note:
     name: 汇报
     needs: [collect, publish]
-    if: always()
+    if: always() && needs.collect.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
